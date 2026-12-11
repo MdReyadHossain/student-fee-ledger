@@ -21,6 +21,7 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 
 var postgresConnectionString = ConfigurationHelper.ResolvePostgresConnectionString(builder.Configuration);
 var redisConnectionString = ConfigurationHelper.ResolveRedisConnectionString(builder.Configuration);
@@ -75,6 +76,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseMiddleware<ProblemDetailsExceptionMiddleware>();
 
 app.UseCors("AllowAll");
 

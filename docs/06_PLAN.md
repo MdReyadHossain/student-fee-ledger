@@ -13,11 +13,11 @@ Use this checklist to execute the project step-by-step. Commit incrementally to 
 - [x] Configure `VITE_API_BASE_URL` environment variable in `frontend/`.
 
 ## Milestone 2: Database Schema & EF Core Setup
-- [ ] Install EF Core (`Npgsql.EntityFrameworkCore.PostgreSQL`), `StackExchange.Redis`, and `TimeZoneConverter`.
-- [ ] Implement all 8 entities (`Branch`, `BranchReceiptCounter`, `Program`, `Course`, `Student`, `StudentCourse`, `Payment`, `PaymentReversal`) matching `05_DB_SCHEMA.md`.
-- [ ] Configure Fluent API constraints (unique indexes, check constraints, `ON DELETE RESTRICT`).
-- [ ] Create initial EF Core migration and verify automatic/CLI migration against PostgreSQL.
-- [ ] Implement global RFC 7807 `ProblemDetails` exception handling middleware.
+- [x] Install EF Core (`Npgsql.EntityFrameworkCore.PostgreSQL`), `StackExchange.Redis`, and `TimeZoneConverter`.
+- [x] Implement all 8 entities (`Branch`, `BranchReceiptCounter`, `Program`, `Course`, `Student`, `StudentCourse`, `Payment`, `PaymentReversal`) matching `05_DB_SCHEMA.md`.
+- [x] Configure Fluent API constraints (unique indexes, check constraints, `ON DELETE RESTRICT`).
+- [x] Create initial EF Core migration and verify automatic/CLI migration against PostgreSQL.
+- [x] Implement global RFC 7807 `ProblemDetails` exception handling middleware.
 
 ## Milestone 3: Master Data APIs & Redis Caching
 - [ ] Implement `POST /branches` (creates branch + initializes `branch_receipt_counters`, auto-assigns 3-digit code if omitted, invalidates cache).
