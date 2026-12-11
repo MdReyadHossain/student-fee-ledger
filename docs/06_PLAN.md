@@ -20,11 +20,11 @@ Use this checklist to execute the project step-by-step. Commit incrementally to 
 - [x] Implement global RFC 7807 `ProblemDetails` exception handling middleware.
 
 ## Milestone 3: Master Data APIs & Redis Caching
-- [ ] Implement `POST /branches` (creates branch + initializes `branch_receipt_counters`, auto-assigns 3-digit code if omitted, invalidates cache).
-- [ ] Implement `GET /branches` (with Redis read-through cache).
-- [ ] Implement `POST /programs` (creates program + courses in one transaction, invalidates cache).
-- [ ] Implement `GET /programs` (with Redis read-through cache).
-- [ ] Implement `PATCH /courses/{courseId}` (updates fee without affecting existing `student_courses`, invalidates cache).
+- [x] Implement `POST /branches` (creates branch + initializes `branch_receipt_counters`, auto-assigns 3-digit code if omitted, invalidates cache).
+- [x] Implement `GET /branches` (with Redis read-through cache).
+- [x] Implement `POST /programs` (creates program + courses in one transaction, invalidates cache).
+- [x] Implement `GET /programs` (with Redis read-through cache).
+- [x] Implement `PATCH /courses/{courseId}` (updates fee without affecting existing `student_courses`, invalidates cache).
 
 ## Milestone 4: Student Enrollment & Ledger APIs
 - [ ] Implement Half-Up discount rounding utility (`MidpointRounding.AwayFromZero`) and course-wise discount allocation logic.

@@ -7,6 +7,7 @@ using backend_asp_template.Models;
 using backend_asp_template.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 
 if (File.Exists(".env"))
 {
@@ -42,6 +43,16 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(postgresConnectionString));
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
+{
+    var options = ConfigurationOptions.Parse(redisConnectionString);
+    options.AbortOnConnectFail = false;
+    options.ConnectTimeout = 2000;
+    options.SyncTimeout = 2000;
+    options.AsyncTimeout = 2000;
+    return ConnectionMultiplexer.Connect(options);
+});
 
 builder.Services.AddApplicationServices();
 builder.Services.AddAutoMapper(typeof(Program));

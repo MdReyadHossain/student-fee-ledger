@@ -6,6 +6,7 @@ using backend_asp_template.Models;
 using backend_asp_template.Models.Entities;
 using backend_asp_template.Repositories;
 using backend_asp_template.Services;
+using StackExchange.Redis;
 
 namespace backend_asp_template.Helpers.Extensions
 {
@@ -21,6 +22,10 @@ namespace backend_asp_template.Helpers.Extensions
             services.AddScoped<ICloudinaryService, CloudinaryService>();
             services.AddScoped<IPaymentGatewayService, PaymentGatewayService>();
             services.AddTransient<IEmailSender, EmailSender>();
+
+            services.AddScoped<IBranchService, BranchService>();
+            services.AddScoped<IProgramService, ProgramService>();
+            services.AddSingleton<ICacheService, RedisCacheService>();
 
             services.AddHttpClient(); // Ensure HttpClient is registered if not already
 
