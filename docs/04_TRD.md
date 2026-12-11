@@ -6,7 +6,7 @@
   - **Server Port:** `http://localhost:8080` (configured via `ASPNETCORE_URLS` / `launchSettings.json`).
 - **Database:** PostgreSQL 15+
 - **Cache / Distributed State:** Redis 7+ (`StackExchange.Redis`)
-- **Frontend:** React 18+ with TypeScript, Vite, Tailwind CSS, React Router, Axios/Fetch.
+- **Frontend:** React 18+ with TypeScript, Vite, Material UI (MUI), React Router, Axios/Fetch.
 - **Environment Variables:**
   - Backend:
     - `ConnectionStrings__DefaultConnection` (or `DATABASE_URL`) — PostgreSQL connection string.

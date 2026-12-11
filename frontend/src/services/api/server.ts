@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { getApiBaseUrl } from '../../helpers/config/apiConfig';
 
 const server = axios.create({
-    baseURL: import.meta.env.VITE_BACKEND_API_URL,
+    baseURL: getApiBaseUrl(),
     timeout: 10000,
 });
 

@@ -9,11 +9,11 @@ Use this checklist to execute the project step-by-step. Commit incrementally to 
 - [x] Create `docker-compose.yml` for local PostgreSQL 15+ and Redis 7+ instances.
 - [x] Scaffold .NET 8+ Web API project in `backend/` configured to run on `http://localhost:8080`.
 - [x] Configure environment variable support for PostgreSQL (`ConnectionStrings__DefaultConnection`) and Redis (`ConnectionStrings__Redis`).
-- [x] Scaffold React 18+ TypeScript app (Vite + Tailwind CSS + React Router) in `frontend/`.
+- [x] Scaffold React 18+ TypeScript app (Vite + Material UI (MUI) + React Router) in `frontend/`.
 - [x] Configure `VITE_API_BASE_URL` environment variable in `frontend/`.
 
 ## Milestone 2: Database Schema & EF Core Setup
-- [x] Install EF Core (`Npgsql.EntityFrameworkCore.PostgreSQL`), `StackExchange.Redis`, and `TimeZoneConverter`.
+- [ ] Install EF Core (`Npgsql.EntityFrameworkCore.PostgreSQL`), `StackExchange.Redis`, and `TimeZoneConverter`.
 - [ ] Implement all 8 entities (`Branch`, `BranchReceiptCounter`, `Program`, `Course`, `Student`, `StudentCourse`, `Payment`, `PaymentReversal`) matching `05_DB_SCHEMA.md`.
 - [ ] Configure Fluent API constraints (unique indexes, check constraints, `ON DELETE RESTRICT`).
 - [ ] Create initial EF Core migration and verify automatic/CLI migration against PostgreSQL.

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getApiBaseUrl } from '../../helpers/config/apiConfig.ts';
 import ResponseInterface from '../../interface/response.interface.ts';
 import CookieService from '../cookie.service.ts';
 import { errorResponseBody, responseBody } from './httpRequest.ts';
@@ -7,7 +8,7 @@ const accessToken = import.meta.env.VITE_USER_ACCESS_TOKEN;
 if (!accessToken) throw Error('User access token not found in import.meta env!');
 
 const axiosInstanceEm = axios.create({
-    baseURL: import.meta.env.VITE_BACKEND_API_URL,
+    baseURL: getApiBaseUrl(),
     timeout: 10000,
 });
 

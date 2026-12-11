@@ -1,7 +1,7 @@
 # 03_UI_SPEC.md — Frontend UI Specification
 
 ## 1. Design Philosophy
-- **Functional & Clear over Decorative:** Clean, responsive, easy-to-use layout (Tailwind CSS or a lightweight component library like shadcn/ui or Ant Design).
+- **Functional & Clear over Decorative:** Clean, responsive, easy-to-use layout using **Material UI (MUI)**.
 - **Zero Blank Screens:** Global React Error Boundary + friendly inline/toast error banners for all API/network failures.
 - **Timezone Consistency:** Every date and timestamp rendered in the UI **must** be formatted in `Asia/Dhaka` (`UTC+6`) using `Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', ... })` or `dayjs`/`luxon` with timezone plugin, regardless of the user's browser/OS timezone.
 - **Double-Submit Protection:** All mutation buttons (`Save`, `টাকা নাও`, `Reverse`) must enter a `loading/disabled` state immediately on click and attach a unique `Idempotency-Key` header per submission attempt.

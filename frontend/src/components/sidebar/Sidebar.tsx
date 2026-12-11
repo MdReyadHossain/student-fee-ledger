@@ -58,7 +58,7 @@ const Sidebar: React.FC = () => {
                 <Box>
                     {/* ## Logo & Collapse Button ## */}
                     <Stack direction={!open ? 'row' : 'column'} justifyContent={'space-between'} alignItems={'center'} p={2} spacing={2}>
-                        <Logo width={open ? '50' : '105'} hasCompanyLogo={'Logo'} />
+                        <Logo width={open ? '50' : '105'} />
                         {window.innerWidth > 1366 && (
                             <Stack
                                 alignItems={'center'}

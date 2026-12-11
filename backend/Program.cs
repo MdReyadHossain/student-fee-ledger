@@ -1,4 +1,5 @@
 using FluentValidation.AspNetCore;
+using backend_asp_template.Helpers.Configuration;
 using backend_asp_template.Helpers.Constants;
 using backend_asp_template.Helpers.Extensions;
 using backend_asp_template.Helpers.Middleware;
@@ -6,6 +7,11 @@ using backend_asp_template.Models;
 using backend_asp_template.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+
+if (File.Exists(".env"))
+{
+    DotNetEnv.Env.Load();
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,29 +22,12 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 
 builder.Services.AddControllers();
 
-DotNetEnv.Env.Load();
-string host;
-string database;
-string username;
-string password;
+var postgresConnectionString = ConfigurationHelper.ResolvePostgresConnectionString(builder.Configuration);
+var redisConnectionString = ConfigurationHelper.ResolveRedisConnectionString(builder.Configuration);
 
-if (builder.Environment.IsProduction())
-{
-    host = builder.Configuration[CoreConstant.ENV_DB_HOST]!;
-    database = builder.Configuration[CoreConstant.ENV_DB_NAME]!;
-    username = builder.Configuration[CoreConstant.ENV_DB_USER]!;
-    password = builder.Configuration[CoreConstant.ENV_DB_PASS]!;
-}
-else
-{
-    host = Environment.GetEnvironmentVariable(CoreConstant.ENV_DB_HOST)!;
-    database = Environment.GetEnvironmentVariable(CoreConstant.ENV_DB_NAME)!;
-    username = Environment.GetEnvironmentVariable(CoreConstant.ENV_DB_USER)!;
-    password = Environment.GetEnvironmentVariable(CoreConstant.ENV_DB_PASS)!;
-}
-
-builder.Configuration["ConnectionStrings:" + CoreConstant.DB_CONNECTION_STRING] =
-    $"Host={host}; Database={database}; Username={username}; Password={password};";
+builder.Configuration["ConnectionStrings:DefaultConnection"] = postgresConnectionString;
+builder.Configuration["ConnectionStrings:" + CoreConstant.DB_CONNECTION_STRING] = postgresConnectionString;
+builder.Configuration["ConnectionStrings:Redis"] = redisConnectionString;
 
 builder.Services.AddCors(options =>
 {
@@ -51,7 +40,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString(CoreConstant.DB_CONNECTION_STRING)));
+    options.UseNpgsql(postgresConnectionString));
 
 builder.Services.AddApplicationServices();
 builder.Services.AddAutoMapper(typeof(Program));
@@ -71,10 +60,7 @@ builder.Services.AddJwtAuthentication(builder.Configuration);
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddHostedService<DataCleanupService>();
-
 var app = builder.Build();
-
 
 if (builder.Environment.IsProduction() && builder.Configuration.GetValue<int?>("PORT") is not null)
 {
@@ -89,9 +75,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors("AllowAll");
 
-app.UseHttpsRedirection();
+app.UseCors("AllowAll");
 
 app.UseMiddleware<JwtUnauthorizedMiddleware>();
 
@@ -99,6 +84,15 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
+app.MapGet("/health", () => Results.Ok(new
+{
+    status = "ok",
+    service = "StudentFeeLedger",
+    timestampUtc = DateTime.UtcNow
+}));
+
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

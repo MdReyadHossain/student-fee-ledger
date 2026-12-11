@@ -1,4 +1,5 @@
 import axios, { AxiosError, AxiosResponse } from 'axios';
+import { getApiBaseUrl } from '../../helpers/config/apiConfig';
 import ResponseInterface, { ErrorResponseInterface } from '../../interface/response.interface';
 
 // ## handle http request response
@@ -24,7 +25,7 @@ export const errorResponseBody = (error: AxiosError) => {
 };
 
 const axiosInstance = axios.create({
-    baseURL: import.meta.env.VITE_BACKEND_API_URL,
+    baseURL: getApiBaseUrl(),
     timeout: 10000,
 });
 

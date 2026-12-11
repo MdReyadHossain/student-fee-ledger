@@ -10,6 +10,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="StudentFeeLedger.Tests\**" />
+    <EmbeddedResource Remove="StudentFeeLedger.Tests\**" />
+    <None Remove="StudentFeeLedger.Tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="AutoMapper" Version="14.0.0" />
     <PackageReference Include="CloudinaryDotNet" Version="1.27.5" />
     <PackageReference Include="DotNetEnv" Version="3.1.1" />
