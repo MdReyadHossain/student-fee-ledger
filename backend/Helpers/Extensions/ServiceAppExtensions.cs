@@ -25,6 +25,9 @@ namespace backend.Helpers.Extensions
 
             services.AddScoped<IBranchService, BranchService>();
             services.AddScoped<IProgramService, ProgramService>();
+            services.AddScoped<IStudentService, StudentService>();
+            services.AddScoped<IPaymentService, PaymentService>();
+            services.AddSingleton<IIdempotencyService, RedisIdempotencyService>();
             services.AddSingleton<ICacheService, RedisCacheService>();
 
             services.AddHttpClient(); // Ensure HttpClient is registered if not already

@@ -27,24 +27,24 @@ Use this checklist to execute the project step-by-step. Commit incrementally to 
 - [x] Implement `PATCH /courses/{courseId}` (updates fee without affecting existing `student_courses`, invalidates cache).
 
 ## Milestone 4: Student Enrollment & Ledger APIs
-- [ ] Implement Half-Up discount rounding utility (`MidpointRounding.AwayFromZero`) and course-wise discount allocation logic.
-- [ ] Implement `POST /students` (validates program/courses, snapshots fees, prevents duplicate mobile+program with `409`).
-- [ ] Implement `GET /students` (returns all students with computed `totalPaid` and `due`, supports `?search=` by name or mobile).
-- [ ] Implement `GET /students/{studentId}` (returns full course-wise breakdown, summary, and chronological payments/reversals).
+- [x] Implement Half-Up discount rounding utility (`MidpointRounding.AwayFromZero`) and course-wise discount allocation logic.
+- [x] Implement `POST /students` (validates program/courses, snapshots fees, prevents duplicate mobile+program with `409`).
+- [x] Implement `GET /students` (returns all students with computed `totalPaid` and `due`, supports `?search=` by name or mobile).
+- [x] Implement `GET /students/{studentId}` (returns full course-wise breakdown, summary, and chronological payments/reversals).
 
 ## Milestone 5: Payments, Reversals, Concurrency & Idempotency
-- [ ] Implement Redis-backed `IdempotencyService` (`Idempotency-Key` header handling with `IN_PROGRESS` lock + 24h response cache).
-- [ ] Implement `Asia/Dhaka` timezone helper (validate `receivedAt <= UtcNow`, convert Dhaka date boundaries to UTC).
-- [ ] Implement `POST /students/{studentId}/payments`:
-  - [ ] Idempotency check.
-  - [ ] Transaction with deterministic lock order (`students` `FOR UPDATE` -> `branch_receipt_counters` `FOR UPDATE`).
-  - [ ] Overpayment check (`amount > due` -> `422 Unprocessable Entity`).
-  - [ ] Gapless 10-digit receipt generation (`BBBSSSSSSS`).
-- [ ] Implement `POST /payments/{paymentId}/reversal`:
-  - [ ] Idempotency check.
-  - [ ] Transaction locking `students` `FOR UPDATE`.
-  - [ ] Reject already-reversed payment with `409 Conflict`.
-  - [ ] Record reversal under original payment's `branch_id` with `reversed_at = UtcNow`.
+- [x] Implement Redis-backed `IdempotencyService` (`Idempotency-Key` header handling with `IN_PROGRESS` lock + 24h response cache).
+- [x] Implement `Asia/Dhaka` timezone helper (validate `receivedAt <= UtcNow`, convert Dhaka date boundaries to UTC).
+- [x] Implement `POST /students/{studentId}/payments`:
+  - [x] Idempotency check.
+  - [x] Transaction with deterministic lock order (`students` `FOR UPDATE` -> `branch_receipt_counters` `FOR UPDATE`).
+  - [x] Overpayment check (`amount > due` -> `422 Unprocessable Entity`).
+  - [x] Gapless 10-digit receipt generation (`BBBSSSSSSS`).
+- [x] Implement `POST /payments/{paymentId}/reversal`:
+  - [x] Idempotency check.
+  - [x] Transaction locking `students` `FOR UPDATE`.
+  - [x] Reject already-reversed payment with `409 Conflict`.
+  - [x] Record reversal under original payment's `branch_id` with `reversed_at = UtcNow`.
 
 ## Milestone 6: Reporting APIs (Core + Bonus)
 - [ ] Implement `GET /branches/{branchId}/collections?date=YYYY-MM-DD`:
