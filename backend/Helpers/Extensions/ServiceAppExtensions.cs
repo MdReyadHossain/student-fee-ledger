@@ -27,11 +27,13 @@ namespace backend.Helpers.Extensions
             services.AddScoped<IProgramRepository, ProgramRepository>();
             services.AddScoped<IStudentRepository, StudentRepository>();
             services.AddScoped<IPaymentRepository, PaymentRepository>();
+            services.AddScoped<IReportRepository, ReportRepository>();
 
             services.AddScoped<IBranchService, BranchService>();
             services.AddScoped<IProgramService, ProgramService>();
             services.AddScoped<IStudentService, StudentService>();
             services.AddScoped<IPaymentService, PaymentService>();
+            services.AddScoped<IReportService, ReportService>();
             services.AddSingleton<IIdempotencyService, RedisIdempotencyService>();
             services.AddSingleton<ICacheService, RedisCacheService>();
 

@@ -14,10 +14,12 @@ namespace backend.Controllers
     public class BranchesController : Controller
     {
         private readonly IBranchService _branchService;
+        private readonly IReportService _reportService;
 
-        public BranchesController(IBranchService branchService)
+        public BranchesController(IBranchService branchService, IReportService reportService)
         {
             _branchService = branchService;
+            _reportService = reportService;
         }
 
         [HttpPost]
@@ -53,6 +55,47 @@ namespace backend.Controllers
             catch
             {
                 return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<List<BranchDto>>.FailureResponse());
+            }
+        }
+
+        [HttpGet("{branchId:long}/collections")]
+        public async Task<IActionResult> GetDailyCollection(
+            long branchId,
+            [FromQuery] string? date,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var reportService = await _reportService.GetDailyCollectionAsync(branchId, date, cancellationToken);
+                if (reportService.Success)
+                {
+                    return StatusCode(reportService.StatusCode, ApiResponse<DailyCollectionReportDto>.SuccessResponse(reportService.StatusCode, reportService.Message, reportService.Data));
+                }
+                return StatusCode(reportService.StatusCode, ApiResponse<DailyCollectionReportDto>.FailureResponse(reportService.StatusCode, reportService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<DailyCollectionReportDto>.FailureResponse());
+            }
+        }
+
+        [HttpGet("{branchId:long}/due-report")]
+        public async Task<IActionResult> GetBranchDueReport(
+            long branchId,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var reportService = await _reportService.GetBranchDueReportAsync(branchId, cancellationToken);
+                if (reportService.Success)
+                {
+                    return StatusCode(reportService.StatusCode, ApiResponse<BranchDueReportDto>.SuccessResponse(reportService.StatusCode, reportService.Message, reportService.Data));
+                }
+                return StatusCode(reportService.StatusCode, ApiResponse<BranchDueReportDto>.FailureResponse(reportService.StatusCode, reportService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<BranchDueReportDto>.FailureResponse());
             }
         }
     }

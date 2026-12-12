@@ -47,11 +47,11 @@ Use this checklist to execute the project step-by-step. Commit incrementally to 
   - [x] Record reversal under original payment's `branch_id` with `reversed_at = UtcNow`.
 
 ## Milestone 6: Reporting APIs (Core + Bonus)
-- [ ] Implement `GET /branches/{branchId}/collections?date=YYYY-MM-DD`:
-  - [ ] Default `date` to today in `Asia/Dhaka` if omitted.
-  - [ ] Aggregate `totalCollected` (by `received_at`), `totalReversed` (by `reversed_at` on original payment's branch), and `netCollection`.
-  - [ ] Return itemized payments and reversals lists.
-- [ ] *(Bonus)* Implement `GET /branches/{branchId}/due-report` (total due of students enrolled in the branch, grouped by program).
+- [x] Implement `GET /branches/{branchId}/collections?date=YYYY-MM-DD`:
+  - [x] Default `date` to today in `Asia/Dhaka` if omitted.
+  - [x] Aggregate `totalCollected` (by `received_at`), `totalReversed` (by `reversed_at` on original payment's branch), and `netCollection`.
+  - [x] Return itemized payments and reversals lists.
+- [x] *(Bonus)* Implement `GET /branches/{branchId}/due-report` (total due of students enrolled in the branch, grouped by program).
 
 ## Milestone 7: Frontend UI Implementation
 - [ ] Build global layout with top **Branch Selector Dropdown** (persisted in `localStorage`) and navigation links.

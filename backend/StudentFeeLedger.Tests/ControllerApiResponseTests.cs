@@ -42,10 +42,19 @@ public class ControllerApiResponseTests
             Task.FromResult(ServiceReturn<StudentDetailDto>.Fail(404, "Student not found"));
     }
 
+    private sealed class StubReportService : IReportService
+    {
+        public Task<ServiceReturn<DailyCollectionReportDto>> GetDailyCollectionAsync(long branchId, string? date, CancellationToken cancellationToken = default) =>
+            Task.FromResult(ServiceReturn<DailyCollectionReportDto>.Ok(new DailyCollectionReportDto { BranchId = branchId, Date = date ?? "2026-12-12" }, "Ok"));
+
+        public Task<ServiceReturn<BranchDueReportDto>> GetBranchDueReportAsync(long branchId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(ServiceReturn<BranchDueReportDto>.Ok(new BranchDueReportDto { BranchId = branchId }, "Ok"));
+    }
+
     [Fact]
     public async Task BranchesController_WrapsSuccessInApiResponseAndCatchesExceptionsAs500()
     {
-        var okController = new BranchesController(new StubBranchService());
+        var okController = new BranchesController(new StubBranchService(), new StubReportService());
         var createRes = await okController.CreateBranch(new CreateBranchRequest { Name = "Dhaka" }, CancellationToken.None) as ObjectResult;
 
         Assert.NotNull(createRes);
@@ -55,7 +64,7 @@ public class ControllerApiResponseTests
         Assert.Equal(201, payload.Code);
         Assert.Equal("Dhaka", payload.Data.Name);
 
-        var errController = new BranchesController(new StubBranchService(throwOnGet: true));
+        var errController = new BranchesController(new StubBranchService(throwOnGet: true), new StubReportService());
         var errRes = await errController.GetAllBranches(CancellationToken.None) as ObjectResult;
         Assert.NotNull(errRes);
         Assert.Equal(500, errRes!.StatusCode);
