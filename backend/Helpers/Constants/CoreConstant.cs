@@ -1,4 +1,4 @@
-namespace backend_asp_template.Helpers.Constants
+namespace backend.Helpers.Constants
 {
     public class CoreConstant
     {

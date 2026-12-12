@@ -1,8 +1,8 @@
 using System;
-using backend_asp_template.Helpers.Constants;
+using backend.Helpers.Constants;
 using Microsoft.Extensions.Configuration;
 
-namespace backend_asp_template.Helpers.Configuration
+namespace backend.Helpers.Configuration
 {
     /// <summary>
     /// Resolves PostgreSQL and Redis connection strings from environment variables,

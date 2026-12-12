@@ -1,11 +1,11 @@
 using AutoMapper;
-using backend_asp_template.Helpers.Constants;
-using backend_asp_template.Helpers.Utils;
-using backend_asp_template.Interfaces.Repository;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Models;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models.Entities;
+using backend.Helpers.Constants;
+using backend.Helpers.Utils;
+using backend.Interfaces.Repository;
+using backend.Interfaces.Service;
+using backend.Models;
+using backend.Models.DTOs;
+using backend.Models.Entities;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -13,7 +13,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace backend_asp_template.Services
+namespace backend.Services
 {
     public class AuthService : IAuthService<UserResponse>
     {

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace backend_asp_template.Helpers.Middleware
+namespace backend.Helpers.Middleware
 {
     public class JwtUnauthorizedMiddleware
     {

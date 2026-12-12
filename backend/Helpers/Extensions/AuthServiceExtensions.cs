@@ -1,10 +1,10 @@
 using System.Text;
-using backend_asp_template.Helpers.Constants;
+using backend.Helpers.Constants;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
-namespace backend_asp_template.Helpers.Extensions
+namespace backend.Helpers.Extensions
 {
     public static class AuthServiceExtensions
     {
@@ -38,6 +38,12 @@ namespace backend_asp_template.Helpers.Extensions
         {
             services.AddSwaggerGen(options =>
             {
+                options.SwaggerDoc("v1", new OpenApiInfo
+                {
+                    Title = "backend",
+                    Version = "v1"
+                });
+
                 var jwtSecurityScheme = new OpenApiSecurityScheme
                 {
                     BearerFormat = "JWT",

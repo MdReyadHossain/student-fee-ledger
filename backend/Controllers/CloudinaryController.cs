@@ -1,10 +1,10 @@
-using backend_asp_template.Helpers.Utils;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Services;
+using backend.Helpers.Utils;
+using backend.Interfaces.Service;
+using backend.Services;
 using Microsoft.AspNetCore.Mvc;
 using Sprache;
 
-namespace backend_asp_template.Controllers
+namespace backend.Controllers
 {
     [ApiController]
     [Route("api/bucket")]

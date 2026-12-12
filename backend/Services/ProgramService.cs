@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using backend_asp_template.Helpers.Constants;
-using backend_asp_template.Helpers.Exceptions;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Models;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models.Entities;
+using backend.Helpers.Constants;
+using backend.Helpers.Exceptions;
+using backend.Interfaces.Service;
+using backend.Models;
+using backend.Models.DTOs;
+using backend.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend_asp_template.Services
+namespace backend.Services
 {
     public class ProgramService : IProgramService
     {

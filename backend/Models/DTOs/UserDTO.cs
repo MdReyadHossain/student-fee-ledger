@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace backend_asp_template.Models.DTOs
+namespace backend.Models.DTOs
 {
     public class UserDTO
     {

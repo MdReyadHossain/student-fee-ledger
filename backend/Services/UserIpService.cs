@@ -1,10 +1,10 @@
-using backend_asp_template.Helpers.Utils;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Models;
+using backend.Helpers.Utils;
+using backend.Interfaces.Service;
+using backend.Models;
 using Microsoft.IdentityModel.Tokens;
 using System.Text.Json;
 
-namespace backend_asp_template.Services
+namespace backend.Services
 {
     public class IpApiResponse
     {

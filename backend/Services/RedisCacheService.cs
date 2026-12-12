@@ -2,11 +2,11 @@ using System;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using backend_asp_template.Interfaces.Service;
+using backend.Interfaces.Service;
 using Microsoft.Extensions.Logging;
 using StackExchange.Redis;
 
-namespace backend_asp_template.Services
+namespace backend.Services
 {
     public class RedisCacheService : ICacheService
     {

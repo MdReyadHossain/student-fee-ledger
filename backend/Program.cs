@@ -1,10 +1,10 @@
 using FluentValidation.AspNetCore;
-using backend_asp_template.Helpers.Configuration;
-using backend_asp_template.Helpers.Constants;
-using backend_asp_template.Helpers.Extensions;
-using backend_asp_template.Helpers.Middleware;
-using backend_asp_template.Models;
-using backend_asp_template.Services;
+using backend.Helpers.Configuration;
+using backend.Helpers.Constants;
+using backend.Helpers.Extensions;
+using backend.Helpers.Middleware;
+using backend.Models;
+using backend.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;

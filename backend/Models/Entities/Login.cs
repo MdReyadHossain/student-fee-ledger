@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace backend_asp_template.Models.Entities;
+namespace backend.Models.Entities;
 
 public class Login
 {

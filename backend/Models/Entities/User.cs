@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace backend_asp_template.Models.Entities
+namespace backend.Models.Entities
 {
     public class User
     {

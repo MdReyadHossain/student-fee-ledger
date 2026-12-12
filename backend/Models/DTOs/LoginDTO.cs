@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace backend_asp_template.Models.DTOs
+namespace backend.Models.DTOs
 {
     public class LoginDTO
     {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace backend_asp_template.Models.DTOs
+namespace backend.Models.DTOs
 {
     public class ForgetPasswordDTO
     {

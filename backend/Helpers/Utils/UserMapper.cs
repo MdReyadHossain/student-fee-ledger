@@ -1,9 +1,9 @@
 using AutoMapper;
-using backend_asp_template.Models;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models.Entities;
+using backend.Models;
+using backend.Models.DTOs;
+using backend.Models.Entities;
 
-namespace backend_asp_template.Helpers.Utils
+namespace backend.Helpers.Utils
 {
     public class UserMapper : Profile
     {

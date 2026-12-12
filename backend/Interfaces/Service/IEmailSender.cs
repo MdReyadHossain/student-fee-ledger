@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace backend_asp_template.Interfaces.Service
+namespace backend.Interfaces.Service
 {
     public interface IEmailSender
     {

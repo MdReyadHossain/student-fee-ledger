@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Models.DTOs;
+using backend.Interfaces.Service;
+using backend.Models.DTOs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace backend_asp_template.Controllers
+namespace backend.Controllers
 {
     [ApiController]
     [Route("programs")]

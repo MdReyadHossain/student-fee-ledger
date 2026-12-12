@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
-using backend_asp_template.Models.DTOs;
+using backend.Models.DTOs;
 
-namespace backend_asp_template.Interfaces.Repository
+namespace backend.Interfaces.Repository
 {
     public interface IAuthRepository<T>
     {

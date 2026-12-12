@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
-using backend_asp_template.Helpers.Exceptions;
+using backend.Helpers.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
-namespace backend_asp_template.Helpers.Middleware
+namespace backend.Helpers.Middleware
 {
     public class ProblemDetailsExceptionMiddleware
     {

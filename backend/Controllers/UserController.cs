@@ -1,13 +1,13 @@
-using backend_asp_template.Helpers.Constants;
-using backend_asp_template.Helpers.Utils;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Models;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models.Entities;
+using backend.Helpers.Constants;
+using backend.Helpers.Utils;
+using backend.Interfaces.Service;
+using backend.Models;
+using backend.Models.DTOs;
+using backend.Models.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace backend_asp_template.Controllers
+namespace backend.Controllers
 {
     // Controllers/UserController.cs
     [ApiController]

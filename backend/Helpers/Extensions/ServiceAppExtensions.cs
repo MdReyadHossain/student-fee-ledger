@@ -1,14 +1,14 @@
 using FluentValidation;
-using backend_asp_template.Helpers.Validator;
-using backend_asp_template.Interfaces.Repository;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Models;
-using backend_asp_template.Models.Entities;
-using backend_asp_template.Repositories;
-using backend_asp_template.Services;
+using backend.Helpers.Validator;
+using backend.Interfaces.Repository;
+using backend.Interfaces.Service;
+using backend.Models;
+using backend.Models.Entities;
+using backend.Repositories;
+using backend.Services;
 using StackExchange.Redis;
 
-namespace backend_asp_template.Helpers.Extensions
+namespace backend.Helpers.Extensions
 {
     public static class ServiceAppExtensions
     {

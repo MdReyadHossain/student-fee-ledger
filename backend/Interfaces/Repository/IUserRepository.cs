@@ -1,8 +1,8 @@
-using backend_asp_template.Helpers.Utils;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models.Entities;
+using backend.Helpers.Utils;
+using backend.Models.DTOs;
+using backend.Models.Entities;
 
-namespace backend_asp_template.Interfaces.Repository
+namespace backend.Interfaces.Repository
 {
     public interface IUserRepository
     {

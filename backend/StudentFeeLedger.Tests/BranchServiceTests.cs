@@ -1,8 +1,8 @@
-using backend_asp_template.Helpers.Constants;
-using backend_asp_template.Helpers.Exceptions;
-using backend_asp_template.Models;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Services;
+using backend.Helpers.Constants;
+using backend.Helpers.Exceptions;
+using backend.Models;
+using backend.Models.DTOs;
+using backend.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -95,7 +95,7 @@ public class BranchServiceTests
         Assert.Equal(1, cache.SetCount);
 
         // Mutate DB directly without cache invalidation to verify second call reads from cache
-        db.Branches.Add(new backend_asp_template.Models.Entities.Branch { Code = "002", Name = "Uncached Branch" });
+        db.Branches.Add(new backend.Models.Entities.Branch { Code = "002", Name = "Uncached Branch" });
         await db.SaveChangesAsync();
 
         var secondFetch = await service.GetAllBranchesAsync();

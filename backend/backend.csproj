@@ -4,7 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>backend_asp_template</RootNamespace>
+    <RootNamespace>backend</RootNamespace>
     <UserSecretsId>9ecf334c-a86e-4bff-9fd3-3b34b77bcb36</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
   </PropertyGroup>

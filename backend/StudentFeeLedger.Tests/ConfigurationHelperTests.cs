@@ -1,4 +1,4 @@
-using backend_asp_template.Helpers.Configuration;
+using backend.Helpers.Configuration;
 using Microsoft.Extensions.Configuration;
 
 namespace StudentFeeLedger.Tests;

@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace backend_asp_template.Interfaces.Service
+namespace backend.Interfaces.Service
 {
     public interface ICacheService
     {

@@ -1,6 +1,6 @@
 using System.Text.Json;
-using backend_asp_template.Helpers.Exceptions;
-using backend_asp_template.Helpers.Middleware;
+using backend.Helpers.Exceptions;
+using backend.Helpers.Middleware;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

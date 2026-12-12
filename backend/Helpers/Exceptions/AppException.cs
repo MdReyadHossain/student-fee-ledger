@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Http;
 
-namespace backend_asp_template.Helpers.Exceptions
+namespace backend.Helpers.Exceptions
 {
     public class AppException : Exception
     {

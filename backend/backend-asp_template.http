@@ -1,6 +1,0 @@
-@backend_asp_template_HostAddress = http://localhost:7007
-
-GET {{backend_asp_template_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

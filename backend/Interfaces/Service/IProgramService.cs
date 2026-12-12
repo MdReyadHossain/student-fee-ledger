@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using backend_asp_template.Models.DTOs;
+using backend.Models.DTOs;
 
-namespace backend_asp_template.Interfaces.Service
+namespace backend.Interfaces.Service
 {
     public interface IProgramService
     {

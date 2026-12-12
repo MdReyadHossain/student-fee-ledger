@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace backend_asp_template.Models.Entities
+namespace backend.Models.Entities
 {
     public class VerificationEmail
     {

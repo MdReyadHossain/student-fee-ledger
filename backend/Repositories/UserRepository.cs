@@ -1,12 +1,12 @@
-using backend_asp_template.Helpers.Utils;
-using backend_asp_template.Interfaces.Repository;
-using backend_asp_template.Models;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models.Entities;
+using backend.Helpers.Utils;
+using backend.Interfaces.Repository;
+using backend.Models;
+using backend.Models.DTOs;
+using backend.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
-namespace backend_asp_template.Repositories
+namespace backend.Repositories
 {
     public class UserRepository : IUserRepository
     {

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentValidation;
-using backend_asp_template.Models.DTOs;
+using backend.Models.DTOs;
 
-namespace backend_asp_template.Helpers.Validator
+namespace backend.Helpers.Validator
 {
     public class UserDTOValidator : AbstractValidator<UserDTO>
     {

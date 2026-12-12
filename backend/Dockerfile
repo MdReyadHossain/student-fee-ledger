@@ -12,19 +12,19 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["backend-asp_template.csproj", "./"]
-RUN dotnet restore "backend-asp_template.csproj"
+COPY ["backend.csproj", "./"]
+RUN dotnet restore "backend.csproj"
 COPY . .
 WORKDIR "/src/"
-RUN dotnet build "backend-asp_template.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet build "backend.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # This stage is used to publish the service project to be copied to the final stage
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "backend-asp_template.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "backend.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "backend-asp_template.dll"]
+ENTRYPOINT ["dotnet", "backend.dll"]

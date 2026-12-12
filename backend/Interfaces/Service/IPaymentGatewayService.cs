@@ -1,6 +1,6 @@
-using backend_asp_template.Helpers.Utils;
+using backend.Helpers.Utils;
 
-namespace backend_asp_template.Interfaces.Service
+namespace backend.Interfaces.Service
 {
     public interface IPaymentGatewayService
     {

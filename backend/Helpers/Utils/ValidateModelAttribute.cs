@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc;
 
-namespace backend_asp_template.Helpers.Utils
+namespace backend.Helpers.Utils
 {
     public class ValidateModelAttribute : ActionFilterAttribute
     {

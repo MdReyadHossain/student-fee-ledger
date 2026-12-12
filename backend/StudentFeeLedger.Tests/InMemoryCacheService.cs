@@ -1,4 +1,4 @@
-using backend_asp_template.Interfaces.Service;
+using backend.Interfaces.Service;
 
 namespace StudentFeeLedger.Tests;
 

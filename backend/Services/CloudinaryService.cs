@@ -1,10 +1,10 @@
 using CloudinaryDotNet.Actions;
 using CloudinaryDotNet;
-using backend_asp_template.Helpers.Constants;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Helpers.Utils;
+using backend.Helpers.Constants;
+using backend.Interfaces.Service;
+using backend.Helpers.Utils;
 
-namespace backend_asp_template.Services
+namespace backend.Services
 {
     public class CloudinaryService : ICloudinaryService
     {

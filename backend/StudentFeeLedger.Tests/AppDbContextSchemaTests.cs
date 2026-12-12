@@ -1,6 +1,10 @@
-using backend_asp_template.Models;
-using backend_asp_template.Models.Entities;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Reflection;
+using backend.Models;
+using backend.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -22,14 +26,14 @@ public class AppDbContextSchemaTests
         using var context = CreateContext();
         var model = context.Model;
 
-        Assert.Equal("branches", model.FindEntityType(typeof(Branch))?.GetTableName());
-        Assert.Equal("branch_receipt_counters", model.FindEntityType(typeof(BranchReceiptCounter))?.GetTableName());
-        Assert.Equal("programs", model.FindEntityType(typeof(backend_asp_template.Models.Entities.Program))?.GetTableName());
-        Assert.Equal("courses", model.FindEntityType(typeof(Course))?.GetTableName());
-        Assert.Equal("students", model.FindEntityType(typeof(Student))?.GetTableName());
-        Assert.Equal("student_courses", model.FindEntityType(typeof(StudentCourse))?.GetTableName());
-        Assert.Equal("payments", model.FindEntityType(typeof(Payment))?.GetTableName());
-        Assert.Equal("payment_reversals", model.FindEntityType(typeof(PaymentReversal))?.GetTableName());
+        Assert.Equal("Branches", model.FindEntityType(typeof(Branch))?.GetTableName());
+        Assert.Equal("BranchReceiptCounters", model.FindEntityType(typeof(BranchReceiptCounter))?.GetTableName());
+        Assert.Equal("Programs", model.FindEntityType(typeof(backend.Models.Entities.Program))?.GetTableName());
+        Assert.Equal("Courses", model.FindEntityType(typeof(Course))?.GetTableName());
+        Assert.Equal("Students", model.FindEntityType(typeof(Student))?.GetTableName());
+        Assert.Equal("StudentCourses", model.FindEntityType(typeof(StudentCourse))?.GetTableName());
+        Assert.Equal("Payments", model.FindEntityType(typeof(Payment))?.GetTableName());
+        Assert.Equal("PaymentReversals", model.FindEntityType(typeof(PaymentReversal))?.GetTableName());
     }
 
     [Fact]
@@ -40,7 +44,7 @@ public class AppDbContextSchemaTests
         {
             typeof(Branch),
             typeof(BranchReceiptCounter),
-            typeof(backend_asp_template.Models.Entities.Program),
+            typeof(backend.Models.Entities.Program),
             typeof(Course),
             typeof(Student),
             typeof(StudentCourse),
@@ -95,5 +99,76 @@ public class AppDbContextSchemaTests
 
         var reversalChecks = designTimeModel.FindEntityType(typeof(PaymentReversal))!.GetCheckConstraints().Select(c => c.Name).ToList();
         Assert.Contains("CK_payment_reversals_reason_non_empty", reversalChecks);
+    }
+
+    [Fact]
+    public void Entities_AllHaveKeyCreatedAtUpdatedAtAndForeignKeyDataAnnotations()
+    {
+        var ledgerEntityTypes = new[]
+        {
+            typeof(Branch),
+            typeof(BranchReceiptCounter),
+            typeof(backend.Models.Entities.Program),
+            typeof(Course),
+            typeof(Student),
+            typeof(StudentCourse),
+            typeof(Payment),
+            typeof(PaymentReversal)
+        };
+
+        foreach (var type in ledgerEntityTypes)
+        {
+            Assert.Contains(type.GetProperties(), p => p.GetCustomAttribute<KeyAttribute>() is not null);
+            Assert.NotNull(type.GetProperty("CreatedAt"));
+            Assert.NotNull(type.GetProperty("UpdatedAt"));
+        }
+
+        Assert.NotNull(typeof(BranchReceiptCounter).GetProperty(nameof(BranchReceiptCounter.BranchId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(Course).GetProperty(nameof(Course.ProgramId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(Student).GetProperty(nameof(Student.EnrolledBranchId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(Student).GetProperty(nameof(Student.ProgramId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(StudentCourse).GetProperty(nameof(StudentCourse.StudentId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(StudentCourse).GetProperty(nameof(StudentCourse.CourseId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(Payment).GetProperty(nameof(Payment.StudentId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(Payment).GetProperty(nameof(Payment.BranchId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(PaymentReversal).GetProperty(nameof(PaymentReversal.PaymentId))?.GetCustomAttribute<ForeignKeyAttribute>());
+        Assert.NotNull(typeof(PaymentReversal).GetProperty(nameof(PaymentReversal.BranchId))?.GetCustomAttribute<ForeignKeyAttribute>());
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_AutomaticallySetsAndUpdatesCreatedAtAndUpdatedAt()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(nameof(SaveChangesAsync_AutomaticallySetsAndUpdatesCreatedAtAndUpdatedAt))
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+
+        await using var context = new AppDbContext(options);
+
+        var branch = new Branch
+        {
+            Code = "001",
+            Name = "Main Branch",
+            CreatedAt = default,
+            UpdatedAt = default
+        };
+
+        context.Branches.Add(branch);
+        await context.SaveChangesAsync();
+
+        var originalCreatedAt = branch.CreatedAt;
+        var originalUpdatedAt = branch.UpdatedAt;
+
+        Assert.NotEqual(default, originalCreatedAt);
+        Assert.NotEqual(default, originalUpdatedAt);
+
+        await Task.Delay(20);
+        branch.Name = "Main Branch Updated";
+        branch.CreatedAt = originalCreatedAt.AddYears(-5); // attempt tampering should be ignored on modify
+
+        await context.SaveChangesAsync();
+
+        Assert.Equal(originalCreatedAt, branch.CreatedAt);
+        Assert.True(branch.UpdatedAt > originalUpdatedAt);
     }
 }

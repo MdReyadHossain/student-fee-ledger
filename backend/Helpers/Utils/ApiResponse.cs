@@ -1,6 +1,6 @@
-using backend_asp_template.Helpers.Constants;
+using backend.Helpers.Constants;
 
-namespace backend_asp_template.Helpers.Utils
+namespace backend.Helpers.Utils
 {
     public class ValidationErrorResponse
     {

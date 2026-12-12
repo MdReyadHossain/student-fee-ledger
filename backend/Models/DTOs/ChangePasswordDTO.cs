@@ -1,4 +1,4 @@
-namespace backend_asp_template.Models.DTOs
+namespace backend.Models.DTOs
 {
     public class ChangePasswordDTO
     {

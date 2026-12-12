@@ -1,9 +1,9 @@
-using backend_asp_template.Helpers.Constants;
-using backend_asp_template.Helpers.Exceptions;
-using backend_asp_template.Models;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models.Entities;
-using backend_asp_template.Services;
+using backend.Helpers.Constants;
+using backend.Helpers.Exceptions;
+using backend.Models;
+using backend.Models.DTOs;
+using backend.Models.Entities;
+using backend.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -116,7 +116,7 @@ public class ProgramServiceTests
         Assert.Single(firstFetch);
         Assert.Equal(1, cache.SetCount);
 
-        db.Programs.Add(new backend_asp_template.Models.Entities.Program { Name = "Uncached Program" });
+        db.Programs.Add(new backend.Models.Entities.Program { Name = "Uncached Program" });
         await db.SaveChangesAsync();
 
         var secondFetch = await service.GetAllProgramsAsync();

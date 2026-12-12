@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace backend_asp_template.Helpers.Utils
+namespace backend.Helpers.Utils
 {
     public class TextFormatter<T>
     {

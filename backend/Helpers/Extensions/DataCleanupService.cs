@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using backend_asp_template.Models;
+using backend.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend_asp_template.Helpers.Extensions
+namespace backend.Helpers.Extensions
 {
     public class DataCleanupService : BackgroundService
     {

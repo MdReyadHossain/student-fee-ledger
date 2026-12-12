@@ -1,9 +1,9 @@
-using backend_asp_template.Helpers.Utils;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models;
-using backend_asp_template.Models.Entities;
+using backend.Helpers.Utils;
+using backend.Models.DTOs;
+using backend.Models;
+using backend.Models.Entities;
 
-namespace backend_asp_template.Interfaces.Service
+namespace backend.Interfaces.Service
 {
     public interface IAuthService<T>
     {

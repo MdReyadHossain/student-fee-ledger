@@ -1,13 +1,13 @@
 using AutoMapper;
-using backend_asp_template.Helpers.Utils;
-using backend_asp_template.Interfaces.Repository;
-using backend_asp_template.Interfaces.Service;
-using backend_asp_template.Models;
-using backend_asp_template.Models.DTOs;
-using backend_asp_template.Models.Entities;
-using backend_asp_template.Repositories;
+using backend.Helpers.Utils;
+using backend.Interfaces.Repository;
+using backend.Interfaces.Service;
+using backend.Models;
+using backend.Models.DTOs;
+using backend.Models.Entities;
+using backend.Repositories;
 
-namespace backend_asp_template.Services
+namespace backend.Services
 {
     public class UserService : IUserService
     {

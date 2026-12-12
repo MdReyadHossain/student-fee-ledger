@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\backend-asp_template.csproj" />
+    <ProjectReference Include="..\backend.csproj" />
   </ItemGroup>
 
 </Project>

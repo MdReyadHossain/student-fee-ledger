@@ -1,6 +1,6 @@
-using backend_asp_template.Models;
+using backend.Models;
 
-namespace backend_asp_template.Interfaces.Service
+namespace backend.Interfaces.Service
 {
     public interface IUserIpService
     {

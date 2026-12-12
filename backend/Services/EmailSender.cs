@@ -4,10 +4,10 @@ using System.Linq;
 using System.Net;
 using System.Net.Mail;
 using System.Threading.Tasks;
-using backend_asp_template.Helpers.Constants;
-using backend_asp_template.Interfaces.Service;
+using backend.Helpers.Constants;
+using backend.Interfaces.Service;
 
-namespace backend_asp_template.Services
+namespace backend.Services
 {
     public class EmailSender : IEmailSender
     {

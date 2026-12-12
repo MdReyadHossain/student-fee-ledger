@@ -1,4 +1,4 @@
-namespace backend_asp_template.Helpers.Utils
+namespace backend.Helpers.Utils
 {
     public class ServiceReturn<T>
     {
