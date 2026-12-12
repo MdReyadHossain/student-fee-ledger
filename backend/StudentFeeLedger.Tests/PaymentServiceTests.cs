@@ -146,4 +146,30 @@ public class PaymentServiceTests
         Assert.True(nextPaid.Success);
         Assert.Equal("0020000002", nextPaid.Data.ReceiptNumber);
     }
+
+    [Fact]
+    public async Task CollectPaymentAsync_Returns422WhenReceiptSequenceLimit9999999Reached()
+    {
+        await using var db = CreateInMemoryDb(nameof(CollectPaymentAsync_Returns422WhenReceiptSequenceLimit9999999Reached));
+        var (b1, _, student) = await SeedStudentAsync(db, 5000);
+        var counter = await db.BranchReceiptCounters.SingleAsync(c => c.BranchId == b1.Id);
+        counter.LastSequence = 9999999;
+        await db.SaveChangesAsync();
+
+        var service = new PaymentService(new PaymentRepository(db), new InMemoryIdempotencyService());
+        var result = await service.CollectPaymentAsync(student.Id, new CollectPaymentRequest { BranchId = b1.Id, Amount = 1000 }, "seq-max");
+
+        Assert.False(result.Success);
+        Assert.Equal(422, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReversePaymentAsync_Returns400And404ForInvalidOrMissingPayment()
+    {
+        await using var db = CreateInMemoryDb(nameof(ReversePaymentAsync_Returns400And404ForInvalidOrMissingPayment));
+        var service = new PaymentService(new PaymentRepository(db), new InMemoryIdempotencyService());
+
+        Assert.Equal(400, (await service.ReversePaymentAsync(0, new ReversePaymentRequest { Reason = "Refund" }, "r0")).StatusCode);
+        Assert.Equal(404, (await service.ReversePaymentAsync(99999, new ReversePaymentRequest { Reason = "Refund" }, "r404")).StatusCode);
+    }
 }

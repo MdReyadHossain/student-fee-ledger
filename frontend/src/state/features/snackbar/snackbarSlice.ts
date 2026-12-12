@@ -9,6 +9,7 @@ const messageValidation = (message: string | undefined) => {
 };
 
 const initialState = {
+    snackbarKey: 0,
     isSuccessSnackbarOpen: false,
     successMessage: '',
     isErrorSnackbarOpen: false,
@@ -24,6 +25,7 @@ const snackbarSlice = createSlice({
     initialState,
     reducers: {
         showSuccessSnackbar: (state, action) => {
+            state.snackbarKey += 1;
             state.isSuccessSnackbarOpen = true;
             state.successMessage = messageValidation(action.payload);
             state.isErrorSnackbarOpen = false;
@@ -31,6 +33,7 @@ const snackbarSlice = createSlice({
             state.isWarningSnackbarOpen = false;
         },
         showErrorSnackbar: (state, action) => {
+            state.snackbarKey += 1;
             state.isErrorSnackbarOpen = true;
             state.errorMessage = messageValidation(action.payload);
             state.isSuccessSnackbarOpen = false;
@@ -38,6 +41,7 @@ const snackbarSlice = createSlice({
             state.isWarningSnackbarOpen = false;
         },
         showInfoSnackbar: (state, action) => {
+            state.snackbarKey += 1;
             state.isInfoSnackbarOpen = true;
             state.infoMessage = messageValidation(action.payload);
             state.isSuccessSnackbarOpen = false;
@@ -45,6 +49,7 @@ const snackbarSlice = createSlice({
             state.isWarningSnackbarOpen = false;
         },
         showWarningSnackbar: (state, action) => {
+            state.snackbarKey += 1;
             state.isWarningSnackbarOpen = true;
             state.warningMessage = messageValidation(action.payload);
             state.isSuccessSnackbarOpen = false;

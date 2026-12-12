@@ -54,21 +54,21 @@ Use this checklist to execute the project step-by-step. Commit incrementally to 
 - [x] *(Bonus)* Implement `GET /branches/{branchId}/due-report` (total due of students enrolled in the branch, grouped by program).
 
 ## Milestone 7: Frontend UI Implementation
-- [ ] Build global layout with top **Branch Selector Dropdown** (persisted in `localStorage`) and navigation links.
-- [ ] Build `Asia/Dhaka` date/time formatting utility and global Error Boundary + API error toast/banner handler.
-- [ ] Build **Setup (Admin)** screen (Create Branch, Create Program + Courses, Update Course Fee).
-- [ ] Build **ভর্তি (Enrollment)** screen (form + post-save course-wise breakdown).
-- [ ] Build **Student তালিকা (Student List)** screen (table + search by name/mobile).
-- [ ] Build **Student Details** screen (course breakdown, summary, "টাকা নাও" form with `Idempotency-Key` & double-click lock, payment history with `Reverse` modal & reason).
-- [ ] Build **দৈনিক Collection (Daily Collection)** screen (branch & date filter, summary cards, itemized tables).
-- [ ] *(Bonus)* Build **Branch Due Report** screen.
+- [x] Build global layout with top **Branch Selector Dropdown** (persisted in `localStorage`) and navigation links.
+- [x] Build `Asia/Dhaka` date/time formatting utility and global Error Boundary + API error toast/banner handler.
+- [x] Build **Setup (Admin)** screen (Create Branch, Create Program + Courses, Update Course Fee).
+- [x] Build **ভর্তি (Enrollment)** screen (form + post-save course-wise breakdown).
+- [x] Build **Student তালিকা (Student List)** screen (table + search by name/mobile).
+- [x] Build **Student Details** screen (course breakdown, summary, "টাকা নাও" form with `Idempotency-Key` & double-click lock, payment history with `Reverse` modal & reason).
+- [x] Build **দৈনিক Collection (Daily Collection)** screen (branch & date filter, summary cards, itemized tables).
+- [x] *(Bonus)* Build **Branch Due Report** screen.
 
 ## Milestone 8: Testing, Load Testing & Documentation
-- [ ] Write backend unit tests for Half-Up rounding, course-wise discount allocation, and `Asia/Dhaka` day boundaries.
-- [ ] Write integration/concurrency tests verifying:
-  - [ ] 50+ concurrent payments on the same student never cause overpayment (`422`).
-  - [ ] 100+ concurrent payments (including failing ones) produce strictly gapless, unique 10-digit receipt numbers.
-  - [ ] Concurrent reversals on the same payment succeed exactly once (`409` on others).
-  - [ ] Course fee change does not alter existing student due.
-- [ ] *(Bonus)* Write a load test script (e.g., k6) and record results in `README.md`.
-- [ ] Finalize `README.md`, `DECISIONS.md`, and `AI_USAGE.md`.
+- [x] Write backend unit tests for Half-Up rounding, course-wise discount allocation, and `Asia/Dhaka` day boundaries.
+- [x] Write integration/concurrency tests verifying:
+  - [x] 50+ concurrent payments on the same student never cause overpayment (`422`).
+  - [x] 100+ concurrent payments (including failing ones) produce strictly gapless, unique 10-digit receipt numbers.
+  - [x] Concurrent reversals on the same payment succeed exactly once (`409` on others).
+  - [x] Course fee change does not alter existing student due.
+- [x] *(Bonus)* Write a load test script (e.g., k6) and record results in `README.md`.
+- [x] Finalize `README.md`, `DECISIONS.md`, and `AI_USAGE.md`.

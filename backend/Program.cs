@@ -25,6 +25,18 @@ builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 
 var postgresConnectionString = ConfigurationHelper.ResolvePostgresConnectionString(builder.Configuration);
+var pgBuilder = new Npgsql.NpgsqlConnectionStringBuilder(postgresConnectionString);
+if (!postgresConnectionString.Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase) &&
+    !postgresConnectionString.Contains("MaxPoolSize", StringComparison.OrdinalIgnoreCase))
+{
+    pgBuilder.MaxPoolSize = builder.Configuration.GetValue<int?>("DB_MAX_POOL_SIZE") ?? 15;
+}
+if (!postgresConnectionString.Contains("Timeout", StringComparison.OrdinalIgnoreCase))
+{
+    pgBuilder.Timeout = 30;
+}
+postgresConnectionString = pgBuilder.ConnectionString;
+
 var redisConnectionString = ConfigurationHelper.ResolveRedisConnectionString(builder.Configuration);
 
 builder.Configuration["ConnectionStrings:DefaultConnection"] = postgresConnectionString;

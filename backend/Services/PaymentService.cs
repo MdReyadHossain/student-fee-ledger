@@ -77,7 +77,7 @@ namespace backend.Services
                     {
                         return ServiceReturn<StudentPaymentDto>.Fail(
                             CoreConstant.RESPONSE_CONFLICT,
-                            "A payment request with this Idempotency-Key is currently in progress.");
+                            "A payment request with this idempotency key is currently in progress.");
                     }
 
                     var cachedDto = acquire.CachedBodyJson is not null
@@ -227,7 +227,7 @@ namespace backend.Services
                     {
                         return ServiceReturn<PaymentReversalDto>.Fail(
                             CoreConstant.RESPONSE_CONFLICT,
-                            "A reversal request with this Idempotency-Key is currently in progress.");
+                            "A reversal request with this idempotency key is currently in progress.");
                     }
 
                     var cachedDto = acquire.CachedBodyJson is not null

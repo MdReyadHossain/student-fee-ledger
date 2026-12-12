@@ -206,4 +206,44 @@ public class ProgramServiceTests
         Assert.False(missing.Success);
         Assert.Equal(400, missing.StatusCode);
     }
+
+    [Fact]
+    public async Task CreateProgramAsync_Validates200CharBoundariesForProgramAndCourses()
+    {
+        await using var db = CreateInMemoryDb(nameof(CreateProgramAsync_Validates200CharBoundariesForProgramAndCourses));
+        var service = new ProgramService(new ProgramRepository(db), new InMemoryCacheService());
+
+        var ok200 = await service.CreateProgramAsync(new CreateProgramRequest
+        {
+            Name = new string('P', 200),
+            Courses = new List<CreateCourseItemRequest> { new() { Name = new string('C', 200), Fee = 1000 } }
+        });
+        Assert.True(ok200.Success);
+        Assert.Equal(201, ok200.StatusCode);
+
+        var badProg201 = await service.CreateProgramAsync(new CreateProgramRequest
+        {
+            Name = new string('P', 201),
+            Courses = new List<CreateCourseItemRequest> { new() { Name = "Valid Course", Fee = 1000 } }
+        });
+        Assert.False(badProg201.Success);
+        Assert.Equal(400, badProg201.StatusCode);
+
+        var badCourseEmpty = await service.CreateProgramAsync(new CreateProgramRequest
+        {
+            Name = "Medical Batch 2027",
+            Courses = new List<CreateCourseItemRequest> { new() { Name = "  ", Fee = 1000 } }
+        });
+        Assert.False(badCourseEmpty.Success);
+        Assert.Equal(400, badCourseEmpty.StatusCode);
+
+        var badCourse201 = await service.CreateProgramAsync(new CreateProgramRequest
+        {
+            Name = "Medical Batch 2027",
+            Courses = new List<CreateCourseItemRequest> { new() { Name = new string('C', 201), Fee = 1000 } }
+        });
+        Assert.False(badCourse201.Success);
+        Assert.Equal(400, badCourse201.StatusCode);
+        Assert.DoesNotContain(db.Programs, p => p.Name == "Medical Batch 2027");
+    }
 }

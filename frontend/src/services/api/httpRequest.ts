@@ -1,6 +1,10 @@
-import axios, { AxiosError, AxiosResponse } from 'axios';
+import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { getApiBaseUrl } from '../../helpers/config/apiConfig';
 import ResponseInterface, { ErrorResponseInterface } from '../../interface/response.interface';
+
+export interface ExtendedErrorResponse extends ErrorResponseInterface {
+    isNetworkError?: boolean;
+}
 
 // ## handle http request response
 export const responseBody = (response: AxiosResponse) => {
@@ -8,42 +12,52 @@ export const responseBody = (response: AxiosResponse) => {
 };
 
 // ## handle http request error
-export const errorResponseBody = (error: AxiosError) => {
-    // console.log('error.response:: ', error.response);
+export const errorResponseBody = (error: AxiosError): ExtendedErrorResponse => {
     if (error.response) {
-        // The request was made and the server responded with a status code
-        // that falls out of the range of 2xx
-
-        const response = error.response.data as ErrorResponseInterface;
-        if (response?.code === 401) {
-            window.userLogOut();
+        const data = error.response.data as Partial<ErrorResponseInterface> & { detail?: string; title?: string };
+        const statusCode = data?.code ?? error.response.status;
+        if (statusCode === 401) {
+            window.userLogOut?.();
         }
-        return response;
+        return {
+            code: statusCode,
+            status: false,
+            message: data?.message || data?.detail || data?.title || `Request failed with status ${error.response.status}`,
+            isNetworkError: false,
+        };
     }
 
-    return error.request;
+    return {
+        code: 0,
+        status: false,
+        message: 'Cannot connect to the server. Please check if the backend is running on the configured URL.',
+        isNetworkError: true,
+    };
 };
 
 const axiosInstance = axios.create({
     baseURL: getApiBaseUrl(),
-    timeout: 10000,
+    timeout: 15000,
 });
 
 const httpRequest = {
     get: <T>(url = '', params = {}) =>
-        axiosInstance.get<ResponseInterface<T>>(url, { params: params }).then(responseBody).catch(errorResponseBody),
+        axiosInstance.get<ResponseInterface<T>>(url, { params }).then(responseBody).catch(errorResponseBody),
 
-    post: <T>(url = '', body = {}) => axiosInstance.post<ResponseInterface<T>>(url, body).then(responseBody).catch(errorResponseBody),
+    post: <T>(url = '', body = {}, config: AxiosRequestConfig = {}) =>
+        axiosInstance.post<ResponseInterface<T>>(url, body, config).then(responseBody).catch(errorResponseBody),
 
-    put: <T>(url = '', body = {}) => axiosInstance.put<ResponseInterface<T>>(url, body).then(responseBody).catch(errorResponseBody),
+    put: <T>(url = '', body = {}, config: AxiosRequestConfig = {}) =>
+        axiosInstance.put<ResponseInterface<T>>(url, body, config).then(responseBody).catch(errorResponseBody),
 
-    patch: <T>(url = '', body = {}) => axiosInstance.patch<ResponseInterface<T>>(url, body).then(responseBody).catch(errorResponseBody),
+    patch: <T>(url = '', body = {}, config: AxiosRequestConfig = {}) =>
+        axiosInstance.patch<ResponseInterface<T>>(url, body, config).then(responseBody).catch(errorResponseBody),
 
     delete: <T>(url = '', params = {}, body = {}) =>
         axiosInstance
             .delete<ResponseInterface<T>>(url, {
                 data: body,
-                params: params,
+                params,
             })
             .then(responseBody)
             .catch(errorResponseBody),

@@ -112,4 +112,51 @@ public class BranchServiceTests
         Assert.Equal(2, cache.GetCount);
         Assert.Equal(1, cache.SetCount);
     }
+
+    [Fact]
+    public async Task CreateBranchAsync_AutoAssignSkipsExistingCustomCodesAndFillsGaps()
+    {
+        await using var db = CreateInMemoryDb(nameof(CreateBranchAsync_AutoAssignSkipsExistingCustomCodesAndFillsGaps));
+        var service = new BranchService(new BranchRepository(db), new InMemoryCacheService());
+
+        await service.CreateBranchAsync(new CreateBranchRequest { Name = "Dhaka Main", Code = "001" });
+        await service.CreateBranchAsync(new CreateBranchRequest { Name = "Chattogram GEC", Code = "003" });
+
+        var autoAssigned = await service.CreateBranchAsync(new CreateBranchRequest { Name = "Sylhet Zindabazar" });
+        Assert.True(autoAssigned.Success);
+        Assert.Equal(201, autoAssigned.StatusCode);
+        Assert.Equal("002", autoAssigned.Data.Code);
+    }
+
+    [Fact]
+    public async Task CreateBranchAsync_Enforces150CharNameBoundary()
+    {
+        await using var db = CreateInMemoryDb(nameof(CreateBranchAsync_Enforces150CharNameBoundary));
+        var service = new BranchService(new BranchRepository(db), new InMemoryCacheService());
+
+        var ok150 = await service.CreateBranchAsync(new CreateBranchRequest { Name = new string('B', 150), Code = "010" });
+        Assert.True(ok150.Success);
+        Assert.Equal(201, ok150.StatusCode);
+
+        var fail151 = await service.CreateBranchAsync(new CreateBranchRequest { Name = new string('B', 151), Code = "011" });
+        Assert.False(fail151.Success);
+        Assert.Equal(400, fail151.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateBranchAsync_Returns422WhenAll999CodesAreExhausted()
+    {
+        await using var db = CreateInMemoryDb(nameof(CreateBranchAsync_Returns422WhenAll999CodesAreExhausted));
+        for (var i = 1; i <= 999; i++)
+        {
+            db.Branches.Add(new backend.Models.Entities.Branch { Code = i.ToString("D3"), Name = $"Campus {i:D3}" });
+        }
+        await db.SaveChangesAsync();
+
+        var service = new BranchService(new BranchRepository(db), new InMemoryCacheService());
+        var overflow = await service.CreateBranchAsync(new CreateBranchRequest { Name = "Campus 1000" });
+
+        Assert.False(overflow.Success);
+        Assert.Equal(422, overflow.StatusCode);
+    }
 }

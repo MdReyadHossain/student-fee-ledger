@@ -108,19 +108,19 @@ namespace backend.Services
 
         private async Task<string?> GenerateNextBranchCodeAsync(CancellationToken cancellationToken)
         {
-            var existingCodes = await _branchRepository.GetAllCodesAsync(cancellationToken);
+            var existingCodes = (await _branchRepository.GetAllCodesAsync(cancellationToken))
+                .ToHashSet(StringComparer.Ordinal);
 
-            var maxNumeric = 0;
-            foreach (var existing in existingCodes)
+            for (var codeNumber = 1; codeNumber <= 999; codeNumber++)
             {
-                if (int.TryParse(existing, out var numeric) && numeric > maxNumeric)
+                var candidate = codeNumber.ToString("D3");
+                if (!existingCodes.Contains(candidate))
                 {
-                    maxNumeric = numeric;
+                    return candidate;
                 }
             }
 
-            var next = maxNumeric + 1;
-            return next > 999 ? null : next.ToString("D3");
+            return null;
         }
 
         private static BranchDto MapToDto(Branch branch) => new()

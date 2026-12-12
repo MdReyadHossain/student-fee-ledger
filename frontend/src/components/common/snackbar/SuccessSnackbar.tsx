@@ -23,17 +23,18 @@ CustomAlert.displayName = 'CustomAlert';
 const SuccessSnackbar = () => {
     const theme = useTheme();
     const dispatch = useDispatch();
-    const { isSuccessSnackbarOpen, successMessage } = useSelector(({ snackbar }: RootState) => snackbar);
+    const { snackbarKey, isSuccessSnackbarOpen, successMessage } = useSelector(({ snackbar }: RootState) => snackbar);
 
-    const handleClose = (_event: SyntheticEvent<Element, Event> | Event, reason: SnackbarCloseReason) => {
+    const handleClose = (_event: SyntheticEvent<Element, Event> | Event, reason?: SnackbarCloseReason) => {
         if (reason === 'clickaway') {
-            // return;
+            return;
         }
         dispatch(clearSnackbar());
     };
 
     return (
         <Snackbar
+            key={snackbarKey}
             open={isSuccessSnackbarOpen}
             sx={{ minWidth: 300, maxWidth: 400 }}
             anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
@@ -42,7 +43,7 @@ const SuccessSnackbar = () => {
             onClose={handleClose}
         >
             <CustomAlert
-                onClose={(e) => handleClose(e, 'clickaway')}
+                onClose={() => dispatch(clearSnackbar())}
                 severity='success'
                 sx={{ width: '100%', color: theme.palette.success.contrastText }}
             >

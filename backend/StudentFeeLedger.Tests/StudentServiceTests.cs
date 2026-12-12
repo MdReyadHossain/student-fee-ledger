@@ -232,4 +232,45 @@ public class StudentServiceTests
         Assert.False(result.Success);
         Assert.Equal(404, result.StatusCode);
     }
+
+    [Fact]
+    public async Task EnrollStudentAsync_ValidatesRequestBoundariesAndClampsPagination()
+    {
+        await using var db = CreateInMemoryDb(nameof(EnrollStudentAsync_ValidatesRequestBoundariesAndClampsPagination));
+        var (b1, _, p1, _, c1, _, _) = await SeedMasterDataAsync(db);
+        var service = CreateService(db);
+
+        Assert.Equal(400, (await service.EnrollStudentAsync(null!)).StatusCode);
+        Assert.Equal(400, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = " ", Mobile = "01711000001", BranchId = b1.Id, ProgramId = p1.Id, CourseIds = new() { c1.Id } })).StatusCode);
+        Assert.Equal(400, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = new string('N', 151), Mobile = "01711000001", BranchId = b1.Id, ProgramId = p1.Id, CourseIds = new() { c1.Id } })).StatusCode);
+        Assert.Equal(400, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = "Arif", Mobile = " ", BranchId = b1.Id, ProgramId = p1.Id, CourseIds = new() { c1.Id } })).StatusCode);
+        Assert.Equal(400, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = "Arif", Mobile = new string('9', 21), BranchId = b1.Id, ProgramId = p1.Id, CourseIds = new() { c1.Id } })).StatusCode);
+        Assert.Equal(400, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = "Arif", Mobile = "01711000001", BranchId = 0, ProgramId = p1.Id, CourseIds = new() { c1.Id } })).StatusCode);
+        Assert.Equal(404, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = "Arif", Mobile = "01711000001", BranchId = 999, ProgramId = p1.Id, CourseIds = new() { c1.Id } })).StatusCode);
+        Assert.Equal(400, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = "Arif", Mobile = "01711000001", BranchId = b1.Id, ProgramId = 0, CourseIds = new() { c1.Id } })).StatusCode);
+        Assert.Equal(404, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = "Arif", Mobile = "01711000001", BranchId = b1.Id, ProgramId = 999, CourseIds = new() { c1.Id } })).StatusCode);
+        Assert.Equal(400, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = "Arif", Mobile = "01711000001", BranchId = b1.Id, ProgramId = p1.Id, CourseIds = new() })).StatusCode);
+        Assert.Equal(404, (await service.EnrollStudentAsync(new EnrollStudentRequest { Name = "Arif", Mobile = "01711000001", BranchId = b1.Id, ProgramId = p1.Id, CourseIds = new() { 9999 } })).StatusCode);
+
+        var okMaxLengths = await service.EnrollStudentAsync(new EnrollStudentRequest
+        {
+            Name = new string('S', 150),
+            Mobile = new string('1', 20),
+            BranchId = b1.Id,
+            ProgramId = p1.Id,
+            CourseIds = new() { c1.Id },
+            DiscountPercent = 0m
+        });
+        Assert.True(okMaxLengths.Success);
+        Assert.Equal(201, okMaxLengths.StatusCode);
+
+        var clampedLow = await service.GetAllStudentsAsync(0, 0, null);
+        Assert.True(clampedLow.Success);
+        Assert.Equal("1", clampedLow.Data.Page.ToString());
+
+        var clampedHigh = await service.GetAllStudentsAsync(-5, 1000, null);
+        Assert.True(clampedHigh.Success);
+        Assert.Equal(1, clampedHigh.Data.Page);
+        Assert.InRange(clampedHigh.Data.PerPage, 1, 100);
+    }
 }

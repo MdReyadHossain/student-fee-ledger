@@ -23,9 +23,9 @@ CustomAlert.displayName = 'CustomAlert';
 const WarningSnackbar = () => {
     const theme = useTheme();
     const dispatch = useDispatch();
-    const { isWarningSnackbarOpen, warningMessage } = useSelector(({ snackbar }: RootState) => snackbar);
+    const { snackbarKey, isWarningSnackbarOpen, warningMessage } = useSelector(({ snackbar }: RootState) => snackbar);
 
-    const handleClose = (_event: SyntheticEvent<Element, Event> | Event, reason: SnackbarCloseReason) => {
+    const handleClose = (_event: SyntheticEvent<Element, Event> | Event, reason?: SnackbarCloseReason) => {
         if (reason === 'clickaway') {
             return;
         }
@@ -34,6 +34,7 @@ const WarningSnackbar = () => {
 
     return (
         <Snackbar
+            key={snackbarKey}
             open={isWarningSnackbarOpen}
             sx={{ minWidth: 300, maxWidth: 400 }}
             anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
@@ -42,9 +43,9 @@ const WarningSnackbar = () => {
             onClose={handleClose}
         >
             <CustomAlert
-                onClose={(e) => handleClose(e, 'clickaway')}
+                onClose={() => dispatch(clearSnackbar())}
                 severity='warning'
-                sx={{ width: '100%', color: theme.palette.success.contrastText }}
+                sx={{ width: '100%', color: theme.palette.warning.contrastText }}
             >
                 {warningMessage}
             </CustomAlert>

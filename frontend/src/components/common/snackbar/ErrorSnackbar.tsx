@@ -23,30 +23,29 @@ CustomAlert.displayName = 'CustomAlert';
 const ErrorSnackbar = () => {
     const theme = useTheme();
     const dispatch = useDispatch();
-    const { isErrorSnackbarOpen, errorMessage } = useSelector(({ snackbar }: RootState) => snackbar);
+    const { snackbarKey, isErrorSnackbarOpen, errorMessage } = useSelector(({ snackbar }: RootState) => snackbar);
 
-    const handleClose = (event: Event | SyntheticEvent<Element>, reason: SnackbarCloseReason) => {
-        console.log('====event===', event);
+    const handleClose = (_event: Event | SyntheticEvent<Element>, reason?: SnackbarCloseReason) => {
         if (reason === 'clickaway') {
-            // return;
+            return;
         }
-        console.log(event);
         dispatch(clearSnackbar());
     };
 
     return (
         <Snackbar
+            key={snackbarKey}
             open={isErrorSnackbarOpen}
             sx={{ minWidth: 300, maxWidth: 400 }}
             anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
             // TransitionComponent={SlideRight}
             autoHideDuration={4000}
-            onClose={(e) => handleClose(e, 'clickaway')}
+            onClose={handleClose}
         >
             <CustomAlert
-                onClose={(e) => handleClose(e, 'clickaway')}
+                onClose={() => dispatch(clearSnackbar())}
                 severity='error'
-                sx={{ width: '100%', color: theme.palette.success.contrastText }}
+                sx={{ width: '100%', color: theme.palette.error.contrastText }}
             >
                 {errorMessage}
             </CustomAlert>

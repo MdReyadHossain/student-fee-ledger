@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import ErrorBoundary from './components/common/ErrorBoundary.tsx';
 import Snackbars from './components/common/snackbar/Snackbars.tsx';
 import userAuthRoutes from './routes/userAuthRoutes.tsx';
 import cookieService from './services/cookie.service.ts';
@@ -28,10 +29,10 @@ function App() {
     }
 
     return (
-        <>
+        <ErrorBoundary>
             <Snackbars />
             <RouterProvider router={router} />
-        </>
+        </ErrorBoundary>
     );
 }
 

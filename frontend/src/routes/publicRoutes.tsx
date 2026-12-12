@@ -1,40 +1,47 @@
-import LoginPage from '../components/auth/user/LoginPage.tsx';
-import SignUpPage from '../components/auth/user/SignUpPage.tsx';
-import AuthPageLayout from '../components/layouts/AuthPageLayout.tsx';
-import Externals from '../components/layouts/Externals.tsx';
-import { pageRoutes } from '../helpers/constant/pageRoutes.ts';
+import { Navigate } from 'react-router-dom';
+import LedgerLayout from '../components/layouts/LedgerLayout.tsx';
+import BranchDueReportPage from '../components/ledger/BranchDueReportPage.tsx';
+import DailyCollectionPage from '../components/ledger/DailyCollectionPage.tsx';
+import EnrollPage from '../components/ledger/EnrollPage.tsx';
+import SetupPage from '../components/ledger/SetupPage.tsx';
+import StudentDetailsPage from '../components/ledger/StudentDetailsPage.tsx';
+import StudentsListPage from '../components/ledger/StudentsListPage.tsx';
 
 const publicRoutes = [
     {
         path: '/',
-        element: <AuthPageLayout />,
+        element: <LedgerLayout />,
         children: [
             {
                 path: '/',
-                element: (
-                    <Externals>
-                        <LoginPage />
-                    </Externals>
-                ),
+                element: <Navigate to="/students" replace />,
             },
             {
-                path: pageRoutes.userLogin.path,
-                element: (
-                    <Externals>
-                        <LoginPage />
-                    </Externals>
-                ),
+                path: '/setup',
+                element: <SetupPage />,
             },
             {
-                path: pageRoutes.userSignup.path,
-                element: (
-                    <Externals>
-                        <SignUpPage />
-                    </Externals>
-                ),
-            }
+                path: '/enroll',
+                element: <EnrollPage />,
+            },
+            {
+                path: '/students',
+                element: <StudentsListPage />,
+            },
+            {
+                path: '/students/:studentId',
+                element: <StudentDetailsPage />,
+            },
+            {
+                path: '/collections',
+                element: <DailyCollectionPage />,
+            },
+            {
+                path: '/due-report',
+                element: <BranchDueReportPage />,
+            },
         ],
-    }
+    },
 ];
 
 export default publicRoutes;
