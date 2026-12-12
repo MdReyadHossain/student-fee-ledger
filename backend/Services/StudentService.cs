@@ -181,8 +181,15 @@ namespace backend.Services
             };
         }
 
-        public async Task<IReadOnlyList<StudentSummaryDto>> GetAllStudentsAsync(string? search, CancellationToken cancellationToken = default)
+        public async Task<WithPagination<StudentSummaryDto>> GetAllStudentsAsync(
+            int page = 1,
+            int perPage = 10,
+            string? searchKey = null,
+            CancellationToken cancellationToken = default)
         {
+            var normalizedPage = page < 1 ? 1 : page;
+            var normalizedPerPage = perPage < 1 ? 10 : Math.Min(perPage, 100);
+
             var query = _db.Students
                 .AsNoTracking()
                 .Include(s => s.EnrolledBranch)
@@ -191,7 +198,7 @@ namespace backend.Services
                     .ThenInclude(p => p.Reversal)
                 .AsQueryable();
 
-            var term = search?.Trim();
+            var term = searchKey?.Trim();
             if (!string.IsNullOrWhiteSpace(term))
             {
                 var lowerTerm = term.ToLower();
@@ -200,11 +207,14 @@ namespace backend.Services
                     s.Mobile.ToLower().Contains(lowerTerm));
             }
 
+            var count = await query.CountAsync(cancellationToken);
             var students = await query
                 .OrderByDescending(s => s.Id)
+                .Skip((normalizedPage - 1) * normalizedPerPage)
+                .Take(normalizedPerPage)
                 .ToListAsync(cancellationToken);
 
-            return students.Select(s =>
+            var rows = students.Select(s =>
             {
                 var totalPaid = s.Payments
                     .Where(p => p.Reversal == null)
@@ -228,6 +238,15 @@ namespace backend.Services
                     EnrolledAt = s.EnrolledAt
                 };
             }).ToList();
+
+            return new WithPagination<StudentSummaryDto>
+            {
+                Rows = rows,
+                Count = count,
+                Page = normalizedPage,
+                PerPage = normalizedPerPage,
+                Pages = (int)Math.Ceiling(count / (double)normalizedPerPage)
+            };
         }
 
         public async Task<StudentDetailDto> GetStudentByIdAsync(long studentId, CancellationToken cancellationToken = default)

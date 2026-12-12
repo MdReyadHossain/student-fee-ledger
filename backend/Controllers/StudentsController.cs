@@ -1,6 +1,6 @@
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using backend.Helpers.Utils;
 using backend.Interfaces.Service;
 using backend.Models.DTOs;
 using Microsoft.AspNetCore.Http;
@@ -33,13 +33,20 @@ namespace backend.Controllers
         }
 
         [HttpGet]
-        [ProducesResponseType(typeof(IReadOnlyList<StudentSummaryDto>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<IReadOnlyList<StudentSummaryDto>>> GetAllStudents(
-            [FromQuery] string? search,
-            CancellationToken cancellationToken)
+        [ProducesResponseType(typeof(ApiResponse<WithPagination<StudentSummaryDto>>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<ApiResponse<WithPagination<StudentSummaryDto>>>> GetAllStudents(
+            [FromQuery] int page = 1,
+            [FromQuery] int perPage = 10,
+            [FromQuery] string? searchKey = null,
+            [FromQuery] string? search = null,
+            CancellationToken cancellationToken = default)
         {
-            var students = await _studentService.GetAllStudentsAsync(search, cancellationToken);
-            return Ok(students);
+            var effectiveSearch = !string.IsNullOrWhiteSpace(searchKey) ? searchKey : search;
+            var paginated = await _studentService.GetAllStudentsAsync(page, perPage, effectiveSearch, cancellationToken);
+            return Ok(ApiResponse<WithPagination<StudentSummaryDto>>.SuccessResponse(
+                StatusCodes.Status200OK,
+                "Successfully found data",
+                paginated));
         }
 
         [HttpGet("{studentId:long}")]

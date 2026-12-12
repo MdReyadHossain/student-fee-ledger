@@ -177,20 +177,33 @@ public class StudentServiceTests
         });
         await db.SaveChangesAsync();
 
-        var all = await service.GetAllStudentsAsync(null);
+        var all = await service.GetAllStudentsAsync(1, 10, null);
         Assert.Equal(2, all.Count);
+        Assert.Equal(1, all.Page);
+        Assert.Equal(10, all.PerPage);
+        Assert.Equal(1, all.Pages);
+        Assert.Equal(2, all.Rows.Count);
 
-        var nadia = all.Single(x => x.Id == s1.Id);
+        var page1 = await service.GetAllStudentsAsync(1, 1, null);
+        Assert.Equal(2, page1.Count);
+        Assert.Equal(2, page1.Pages);
+        Assert.Single(page1.Rows);
+
+        var page2 = await service.GetAllStudentsAsync(2, 1, null);
+        Assert.Single(page2.Rows);
+        Assert.NotEqual(page1.Rows[0].Id, page2.Rows[0].Id);
+
+        var nadia = all.Rows.Single(x => x.Id == s1.Id);
         Assert.Equal(2000, nadia.TotalPaid);
         Assert.Equal(3000, nadia.Due);
 
-        var byName = await service.GetAllStudentsAsync("nadia");
-        Assert.Single(byName);
-        Assert.Equal("Nadia Akter", byName[0].Name);
+        var byName = await service.GetAllStudentsAsync(1, 10, "nadia");
+        Assert.Single(byName.Rows);
+        Assert.Equal("Nadia Akter", byName.Rows[0].Name);
 
-        var byMobile = await service.GetAllStudentsAsync("018222");
-        Assert.Single(byMobile);
-        Assert.Equal("Tariq Hasan", byMobile[0].Name);
+        var byMobile = await service.GetAllStudentsAsync(1, 10, "018222");
+        Assert.Single(byMobile.Rows);
+        Assert.Equal("Tariq Hasan", byMobile.Rows[0].Name);
 
         var detail = await service.GetStudentByIdAsync(s1.Id);
         Assert.Equal(2, detail.Payments.Count);
