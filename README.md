@@ -33,16 +33,16 @@ docker compose up -d
 ```
 
 ### 2. Backend (.NET 8 Web API)
-Configure `backend/.env` (or environment variables `ConnectionStrings__DefaultConnection` / `DATABASE_URL` and `ConnectionStrings__Redis` / `REDIS_URL`), then apply EF Core migrations and run:
+Configure `backend/.env`, then apply EF Core migrations and run:
 ```bash
 cd backend
 dotnet ef database update
 dotnet run
 ```
-The backend listens on `http://*:7007` (accessible via `http://localhost:7007` and your private LAN IP; Swagger UI at `/swagger`).
+The backend listens on `http://*:8080` (accessible via `http://localhost:8080` and your private LAN IP; Swagger UI at `/swagger`).
 
 ### 3. Frontend (React + Vite + MUI)
-Configure `frontend/.env` (`VITE_API_BASE_URL=http://localhost:7007`), install packages, and start dev server:
+Configure `frontend/.env` (`VITE_API_BASE_URL=http://localhost:8080`), install packages, and start dev server:
 ```bash
 cd frontend
 npm install
