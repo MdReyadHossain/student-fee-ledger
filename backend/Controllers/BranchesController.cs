@@ -1,16 +1,17 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using backend.Helpers.Constants;
+using backend.Helpers.Utils;
 using backend.Interfaces.Service;
 using backend.Models.DTOs;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
 {
     [ApiController]
     [Route("branches")]
-    public class BranchesController : ControllerBase
+    public class BranchesController : Controller
     {
         private readonly IBranchService _branchService;
 
@@ -20,21 +21,39 @@ namespace backend.Controllers
         }
 
         [HttpPost]
-        [ProducesResponseType(typeof(BranchDto), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<ActionResult<BranchDto>> CreateBranch([FromBody] CreateBranchRequest request, CancellationToken cancellationToken)
+        public async Task<IActionResult> CreateBranch([FromBody] CreateBranchRequest request, CancellationToken cancellationToken)
         {
-            var branch = await _branchService.CreateBranchAsync(request, cancellationToken);
-            return Created($"/branches/{branch.Id}", branch);
+            try
+            {
+                var branchService = await _branchService.CreateBranchAsync(request, cancellationToken);
+                if (branchService.Success)
+                {
+                    return StatusCode(branchService.StatusCode, ApiResponse<BranchDto>.SuccessResponse(branchService.StatusCode, branchService.Message, branchService.Data));
+                }
+                return StatusCode(branchService.StatusCode, ApiResponse<BranchDto>.FailureResponse(branchService.StatusCode, branchService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<BranchDto>.FailureResponse());
+            }
         }
 
         [HttpGet]
-        [ProducesResponseType(typeof(IReadOnlyList<BranchDto>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<IReadOnlyList<BranchDto>>> GetAllBranches(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAllBranches(CancellationToken cancellationToken)
         {
-            var branches = await _branchService.GetAllBranchesAsync(cancellationToken);
-            return Ok(branches);
+            try
+            {
+                var branchService = await _branchService.GetAllBranchesAsync(cancellationToken);
+                if (branchService.Success)
+                {
+                    return StatusCode(branchService.StatusCode, ApiResponse<List<BranchDto>>.SuccessResponse(branchService.StatusCode, branchService.Message, branchService.Data));
+                }
+                return StatusCode(branchService.StatusCode, ApiResponse<List<BranchDto>>.FailureResponse(branchService.StatusCode, branchService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<List<BranchDto>>.FailureResponse());
+            }
         }
     }
 }

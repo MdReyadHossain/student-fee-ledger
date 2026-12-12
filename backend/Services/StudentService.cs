@@ -3,127 +3,126 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using backend.Helpers.Constants;
 using backend.Helpers.Exceptions;
 using backend.Helpers.Utils;
+using backend.Interfaces.Repository;
 using backend.Interfaces.Service;
-using backend.Models;
 using backend.Models.DTOs;
 using backend.Models.Entities;
-using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services
 {
     public class StudentService : IStudentService
     {
-        private readonly AppDbContext _db;
+        private readonly IStudentRepository _studentRepository;
+        private readonly IBranchRepository _branchRepository;
+        private readonly IProgramRepository _programRepository;
 
-        public StudentService(AppDbContext db)
+        public StudentService(
+            IStudentRepository studentRepository,
+            IBranchRepository branchRepository,
+            IProgramRepository programRepository)
         {
-            _db = db;
+            _studentRepository = studentRepository;
+            _branchRepository = branchRepository;
+            _programRepository = programRepository;
         }
 
-        public async Task<StudentDetailDto> EnrollStudentAsync(EnrollStudentRequest request, CancellationToken cancellationToken = default)
+        public async Task<ServiceReturn<StudentDetailDto>> EnrollStudentAsync(EnrollStudentRequest request, CancellationToken cancellationToken = default)
         {
             if (request is null)
             {
-                throw new BadRequestException("Request body is required.");
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, "Request body is required.");
             }
 
             var name = request.Name?.Trim() ?? string.Empty;
             var mobile = request.Mobile?.Trim() ?? string.Empty;
 
-            var validationErrors = new Dictionary<string, string[]>();
             if (string.IsNullOrWhiteSpace(name))
             {
-                validationErrors["name"] = new[] { "Student name is required." };
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, "Student name is required.");
             }
-            else if (name.Length > 150)
+
+            if (name.Length > 150)
             {
-                validationErrors["name"] = new[] { "Student name cannot exceed 150 characters." };
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, "Student name cannot exceed 150 characters.");
             }
 
             if (string.IsNullOrWhiteSpace(mobile))
             {
-                validationErrors["mobile"] = new[] { "Mobile number is required." };
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, "Mobile number is required.");
             }
-            else if (mobile.Length > 20)
+
+            if (mobile.Length > 20)
             {
-                validationErrors["mobile"] = new[] { "Mobile number cannot exceed 20 characters." };
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, "Mobile number cannot exceed 20 characters.");
             }
 
             if (request.BranchId <= 0)
             {
-                validationErrors["branchId"] = new[] { "Valid enrolled branch ID is required." };
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, "Valid enrolled branch ID is required.");
             }
 
             if (request.ProgramId <= 0)
             {
-                validationErrors["programId"] = new[] { "Valid program ID is required." };
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, "Valid program ID is required.");
             }
 
             var distinctCourseIds = request.CourseIds?.Distinct().ToList() ?? new List<long>();
             if (distinctCourseIds.Count == 0 || distinctCourseIds.Any(id => id <= 0))
             {
-                validationErrors["courseIds"] = new[] { "At least one valid course must be selected." };
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, "At least one valid course must be selected.");
             }
 
-            if (validationErrors.Count > 0)
-            {
-                throw new BadRequestException("Student enrollment validation failed.", validationErrors);
-            }
-
-            var branch = await _db.Branches
-                .AsNoTracking()
-                .FirstOrDefaultAsync(b => b.Id == request.BranchId, cancellationToken);
+            var branch = await _branchRepository.GetByIdAsync(request.BranchId, cancellationToken);
             if (branch is null)
             {
-                throw new NotFoundException($"Branch with ID {request.BranchId} was not found.");
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_NOT_FOUND, $"Branch with ID {request.BranchId} was not found.");
             }
 
-            var program = await _db.Programs
-                .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == request.ProgramId, cancellationToken);
+            var program = await _programRepository.GetByIdAsync(request.ProgramId, cancellationToken);
             if (program is null)
             {
-                throw new NotFoundException($"Program with ID {request.ProgramId} was not found.");
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_NOT_FOUND, $"Program with ID {request.ProgramId} was not found.");
             }
 
-            var duplicateEnrollment = await _db.Students
-                .AsNoTracking()
-                .AnyAsync(s => s.Mobile == mobile && s.ProgramId == request.ProgramId, cancellationToken);
-            if (duplicateEnrollment)
+            if (await _studentRepository.ExistsByMobileAndProgramAsync(mobile, request.ProgramId, cancellationToken))
             {
-                throw new ConflictException($"Student with mobile '{mobile}' is already enrolled in program '{program.Name}'.");
+                return ServiceReturn<StudentDetailDto>.Fail(
+                    CoreConstant.RESPONSE_CONFLICT,
+                    $"Student with mobile '{mobile}' is already enrolled in program '{program.Name}'.");
             }
 
-            var courses = await _db.Courses
-                .AsNoTracking()
-                .Where(c => distinctCourseIds.Contains(c.Id))
-                .OrderBy(c => c.Id)
-                .ToListAsync(cancellationToken);
-
+            var courses = await _programRepository.GetCoursesByIdsAsync(distinctCourseIds, cancellationToken);
             if (courses.Count != distinctCourseIds.Count)
             {
                 var foundIds = courses.Select(c => c.Id).ToHashSet();
                 var missingIds = distinctCourseIds.Where(id => !foundIds.Contains(id));
-                throw new NotFoundException($"One or more selected courses were not found: {string.Join(", ", missingIds)}.");
+                return ServiceReturn<StudentDetailDto>.Fail(
+                    CoreConstant.RESPONSE_NOT_FOUND,
+                    $"One or more selected courses were not found: {string.Join(", ", missingIds)}.");
             }
 
             if (courses.Any(c => c.ProgramId != request.ProgramId))
             {
-                throw new BadRequestException("All selected courses must belong to the chosen program.", new Dictionary<string, string[]>
-                {
-                    ["courseIds"] = new[] { "Selected courses must belong to the chosen program." }
-                });
+                return ServiceReturn<StudentDetailDto>.Fail(
+                    CoreConstant.RESPONSE_ERROR,
+                    "All selected courses must belong to the chosen program.");
             }
 
-            var discountCalc = DiscountCalculator.Calculate(
-                courses.Select(c => (c.Id, c.Name, c.Fee)).ToList(),
-                request.DiscountPercent);
+            DiscountCalculationResult discountCalc;
+            try
+            {
+                discountCalc = DiscountCalculator.Calculate(
+                    courses.Select(c => (c.Id, c.Name, c.Fee)).ToList(),
+                    request.DiscountPercent);
+            }
+            catch (BadRequestException ex)
+            {
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_ERROR, ex.Message);
+            }
 
-            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
-
-            var now = DateTime.UtcNow;
             var student = new Student
             {
                 Name = name,
@@ -134,7 +133,7 @@ namespace backend.Services
                 TotalFee = discountCalc.TotalFee,
                 TotalDiscount = discountCalc.TotalDiscount,
                 TotalPayable = discountCalc.TotalPayable,
-                EnrolledAt = now,
+                EnrolledAt = DateTime.UtcNow,
                 StudentCourses = discountCalc.Courses.Select(c => new StudentCourse
                 {
                     CourseId = c.CourseId,
@@ -145,12 +144,9 @@ namespace backend.Services
                 }).ToList()
             };
 
-            _db.Students.Add(student);
-            await _db.SaveChangesAsync(cancellationToken);
+            await _studentRepository.CreateEnrollmentAsync(student, cancellationToken);
 
-            await transaction.CommitAsync(cancellationToken);
-
-            return new StudentDetailDto
+            var detail = new StudentDetailDto
             {
                 Id = student.Id,
                 Name = student.Name,
@@ -179,42 +175,29 @@ namespace backend.Services
                     .ToList(),
                 Payments = new List<StudentPaymentDto>()
             };
+
+            return ServiceReturn<StudentDetailDto>.Ok(
+                detail,
+                "Successfully enrolled student!",
+                CoreConstant.RESPONSE_CREATED);
         }
 
-        public async Task<WithPagination<StudentSummaryDto>> GetAllStudentsAsync(
+        public async Task<ServiceReturn<WithPagination<StudentSummaryDto>>> GetAllStudentsAsync(
             int page = 1,
             int perPage = 10,
             string? searchKey = null,
             CancellationToken cancellationToken = default)
         {
             var normalizedPage = page < 1 ? 1 : page;
-            var normalizedPerPage = perPage < 1 ? 10 : Math.Min(perPage, 100);
+            var normalizedPerPage = perPage < 1 ? CoreConstant.PER_PAGE_ITEMS : Math.Min(perPage, 100);
 
-            var query = _db.Students
-                .AsNoTracking()
-                .Include(s => s.EnrolledBranch)
-                .Include(s => s.Program)
-                .Include(s => s.Payments)
-                    .ThenInclude(p => p.Reversal)
-                .AsQueryable();
+            var paginatedStudents = await _studentRepository.GetPaginatedStudentsAsync(
+                normalizedPage,
+                normalizedPerPage,
+                searchKey,
+                cancellationToken);
 
-            var term = searchKey?.Trim();
-            if (!string.IsNullOrWhiteSpace(term))
-            {
-                var lowerTerm = term.ToLower();
-                query = query.Where(s =>
-                    s.Name.ToLower().Contains(lowerTerm) ||
-                    s.Mobile.ToLower().Contains(lowerTerm));
-            }
-
-            var count = await query.CountAsync(cancellationToken);
-            var students = await query
-                .OrderByDescending(s => s.Id)
-                .Skip((normalizedPage - 1) * normalizedPerPage)
-                .Take(normalizedPerPage)
-                .ToListAsync(cancellationToken);
-
-            var rows = students.Select(s =>
+            var rows = paginatedStudents.Rows.Select(s =>
             {
                 var totalPaid = s.Payments
                     .Where(p => p.Reversal == null)
@@ -239,33 +222,24 @@ namespace backend.Services
                 };
             }).ToList();
 
-            return new WithPagination<StudentSummaryDto>
+            var result = new WithPagination<StudentSummaryDto>
             {
                 Rows = rows,
-                Count = count,
-                Page = normalizedPage,
-                PerPage = normalizedPerPage,
-                Pages = (int)Math.Ceiling(count / (double)normalizedPerPage)
+                Count = paginatedStudents.Count,
+                Page = paginatedStudents.Page,
+                PerPage = paginatedStudents.PerPage,
+                Pages = paginatedStudents.Pages
             };
+
+            return ServiceReturn<WithPagination<StudentSummaryDto>>.Ok(result, "Successfully found data");
         }
 
-        public async Task<StudentDetailDto> GetStudentByIdAsync(long studentId, CancellationToken cancellationToken = default)
+        public async Task<ServiceReturn<StudentDetailDto>> GetStudentByIdAsync(long studentId, CancellationToken cancellationToken = default)
         {
-            var student = await _db.Students
-                .AsNoTracking()
-                .Include(s => s.EnrolledBranch)
-                .Include(s => s.Program)
-                .Include(s => s.StudentCourses)
-                .Include(s => s.Payments)
-                    .ThenInclude(p => p.Branch)
-                .Include(s => s.Payments)
-                    .ThenInclude(p => p.Reversal)
-                        .ThenInclude(r => r!.Branch)
-                .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
-
+            var student = await _studentRepository.GetByIdWithDetailsAsync(studentId, cancellationToken);
             if (student is null)
             {
-                throw new NotFoundException($"Student with ID {studentId} was not found.");
+                return ServiceReturn<StudentDetailDto>.Fail(CoreConstant.RESPONSE_NOT_FOUND, $"Student with ID {studentId} was not found.");
             }
 
             var totalPaid = student.Payments
@@ -299,7 +273,7 @@ namespace backend.Services
                 })
                 .ToList();
 
-            return new StudentDetailDto
+            var detail = new StudentDetailDto
             {
                 Id = student.Id,
                 Name = student.Name,
@@ -328,6 +302,8 @@ namespace backend.Services
                     .ToList(),
                 Payments = payments
             };
+
+            return ServiceReturn<StudentDetailDto>.Ok(detail, "Successfully found student!");
         }
     }
 }

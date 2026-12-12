@@ -1,16 +1,16 @@
 using System.Threading;
 using System.Threading.Tasks;
+using backend.Helpers.Constants;
 using backend.Helpers.Utils;
 using backend.Interfaces.Service;
 using backend.Models.DTOs;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
 {
     [ApiController]
     [Route("students")]
-    public class StudentsController : ControllerBase
+    public class StudentsController : Controller
     {
         private readonly IStudentService _studentService;
 
@@ -20,44 +20,63 @@ namespace backend.Controllers
         }
 
         [HttpPost]
-        [ProducesResponseType(typeof(StudentDetailDto), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<ActionResult<StudentDetailDto>> EnrollStudent(
-            [FromBody] EnrollStudentRequest request,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> EnrollStudent([FromBody] EnrollStudentRequest request, CancellationToken cancellationToken)
         {
-            var student = await _studentService.EnrollStudentAsync(request, cancellationToken);
-            return Created($"/students/{student.Id}", student);
+            try
+            {
+                var studentService = await _studentService.EnrollStudentAsync(request, cancellationToken);
+                if (studentService.Success)
+                {
+                    return StatusCode(studentService.StatusCode, ApiResponse<StudentDetailDto>.SuccessResponse(studentService.StatusCode, studentService.Message, studentService.Data));
+                }
+                return StatusCode(studentService.StatusCode, ApiResponse<StudentDetailDto>.FailureResponse(studentService.StatusCode, studentService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<StudentDetailDto>.FailureResponse());
+            }
         }
 
         [HttpGet]
-        [ProducesResponseType(typeof(ApiResponse<WithPagination<StudentSummaryDto>>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<ApiResponse<WithPagination<StudentSummaryDto>>>> GetAllStudents(
+        public async Task<IActionResult> GetAllStudents(
             [FromQuery] int page = 1,
-            [FromQuery] int perPage = 10,
-            [FromQuery] string? searchKey = null,
-            [FromQuery] string? search = null,
+            [FromQuery] int perPage = CoreConstant.PER_PAGE_ITEMS,
+            [FromQuery] string searchKey = "",
+            [FromQuery] string search = "",
             CancellationToken cancellationToken = default)
         {
-            var effectiveSearch = !string.IsNullOrWhiteSpace(searchKey) ? searchKey : search;
-            var paginated = await _studentService.GetAllStudentsAsync(page, perPage, effectiveSearch, cancellationToken);
-            return Ok(ApiResponse<WithPagination<StudentSummaryDto>>.SuccessResponse(
-                StatusCodes.Status200OK,
-                "Successfully found data",
-                paginated));
+            try
+            {
+                var effectiveSearch = !string.IsNullOrWhiteSpace(searchKey) ? searchKey : search;
+                var studentService = await _studentService.GetAllStudentsAsync(page, perPage, effectiveSearch, cancellationToken);
+                if (studentService.Success)
+                {
+                    return StatusCode(studentService.StatusCode, ApiResponse<WithPagination<StudentSummaryDto>>.SuccessResponse(studentService.StatusCode, studentService.Message, studentService.Data));
+                }
+                return StatusCode(studentService.StatusCode, ApiResponse<WithPagination<StudentSummaryDto>>.FailureResponse(studentService.StatusCode, studentService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<WithPagination<StudentSummaryDto>>.FailureResponse());
+            }
         }
 
         [HttpGet("{studentId:long}")]
-        [ProducesResponseType(typeof(StudentDetailDto), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<StudentDetailDto>> GetStudentById(
-            long studentId,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> GetStudentById(long studentId, CancellationToken cancellationToken)
         {
-            var student = await _studentService.GetStudentByIdAsync(studentId, cancellationToken);
-            return Ok(student);
+            try
+            {
+                var studentService = await _studentService.GetStudentByIdAsync(studentId, cancellationToken);
+                if (studentService.Success)
+                {
+                    return StatusCode(studentService.StatusCode, ApiResponse<StudentDetailDto>.SuccessResponse(studentService.StatusCode, studentService.Message, studentService.Data));
+                }
+                return StatusCode(studentService.StatusCode, ApiResponse<StudentDetailDto>.FailureResponse(studentService.StatusCode, studentService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<StudentDetailDto>.FailureResponse());
+            }
         }
     }
 }

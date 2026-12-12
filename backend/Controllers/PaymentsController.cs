@@ -1,14 +1,15 @@
 using System.Threading;
 using System.Threading.Tasks;
+using backend.Helpers.Constants;
+using backend.Helpers.Utils;
 using backend.Interfaces.Service;
 using backend.Models.DTOs;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
 {
     [ApiController]
-    public class PaymentsController : ControllerBase
+    public class PaymentsController : Controller
     {
         private readonly IPaymentService _paymentService;
 
@@ -18,54 +19,47 @@ namespace backend.Controllers
         }
 
         [HttpPost("students/{studentId:long}/payments")]
-        [ProducesResponseType(typeof(StudentPaymentDto), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> CollectPayment(
             long studentId,
             [FromBody] CollectPaymentRequest request,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
             CancellationToken cancellationToken)
         {
-            var result = await _paymentService.CollectPaymentAsync(studentId, request, idempotencyKey, cancellationToken);
-            if (result.CachedBodyJson is not null)
+            try
             {
-                return new ContentResult
+                var paymentService = await _paymentService.CollectPaymentAsync(studentId, request, idempotencyKey, cancellationToken);
+                if (paymentService.Success)
                 {
-                    StatusCode = result.StatusCode,
-                    Content = result.CachedBodyJson,
-                    ContentType = "application/json"
-                };
+                    return StatusCode(paymentService.StatusCode, ApiResponse<StudentPaymentDto>.SuccessResponse(paymentService.StatusCode, paymentService.Message, paymentService.Data));
+                }
+                return StatusCode(paymentService.StatusCode, ApiResponse<StudentPaymentDto>.FailureResponse(paymentService.StatusCode, paymentService.Message));
             }
-
-            return StatusCode(result.StatusCode, result.Payload);
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<StudentPaymentDto>.FailureResponse());
+            }
         }
 
         [HttpPost("payments/{paymentId:long}/reversal")]
-        [ProducesResponseType(typeof(PaymentReversalDto), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> ReversePayment(
             long paymentId,
             [FromBody] ReversePaymentRequest request,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
             CancellationToken cancellationToken)
         {
-            var result = await _paymentService.ReversePaymentAsync(paymentId, request, idempotencyKey, cancellationToken);
-            if (result.CachedBodyJson is not null)
+            try
             {
-                return new ContentResult
+                var paymentService = await _paymentService.ReversePaymentAsync(paymentId, request, idempotencyKey, cancellationToken);
+                if (paymentService.Success)
                 {
-                    StatusCode = result.StatusCode,
-                    Content = result.CachedBodyJson,
-                    ContentType = "application/json"
-                };
+                    return StatusCode(paymentService.StatusCode, ApiResponse<PaymentReversalDto>.SuccessResponse(paymentService.StatusCode, paymentService.Message, paymentService.Data));
+                }
+                return StatusCode(paymentService.StatusCode, ApiResponse<PaymentReversalDto>.FailureResponse(paymentService.StatusCode, paymentService.Message));
             }
-
-            return StatusCode(result.StatusCode, result.Payload);
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<PaymentReversalDto>.FailureResponse());
+            }
         }
     }
 }

@@ -23,6 +23,11 @@ namespace backend.Helpers.Extensions
             services.AddScoped<IPaymentGatewayService, PaymentGatewayService>();
             services.AddTransient<IEmailSender, EmailSender>();
 
+            services.AddScoped<IBranchRepository, BranchRepository>();
+            services.AddScoped<IProgramRepository, ProgramRepository>();
+            services.AddScoped<IStudentRepository, StudentRepository>();
+            services.AddScoped<IPaymentRepository, PaymentRepository>();
+
             services.AddScoped<IBranchService, BranchService>();
             services.AddScoped<IProgramService, ProgramService>();
             services.AddScoped<IStudentService, StudentService>();

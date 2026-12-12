@@ -4,12 +4,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using backend.Helpers.Constants;
-using backend.Helpers.Exceptions;
+using backend.Helpers.Utils;
+using backend.Interfaces.Repository;
 using backend.Interfaces.Service;
-using backend.Models;
 using backend.Models.DTOs;
 using backend.Models.Entities;
-using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services
 {
@@ -17,45 +16,36 @@ namespace backend.Services
     {
         private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(10);
 
-        private readonly AppDbContext _db;
+        private readonly IProgramRepository _programRepository;
         private readonly ICacheService _cache;
 
-        public ProgramService(AppDbContext db, ICacheService cache)
+        public ProgramService(IProgramRepository programRepository, ICacheService cache)
         {
-            _db = db;
+            _programRepository = programRepository;
             _cache = cache;
         }
 
-        public async Task<ProgramDto> CreateProgramAsync(CreateProgramRequest request, CancellationToken cancellationToken = default)
+        public async Task<ServiceReturn<ProgramDto>> CreateProgramAsync(CreateProgramRequest request, CancellationToken cancellationToken = default)
         {
             if (request is null)
             {
-                throw new BadRequestException("Request body is required.");
+                return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_ERROR, "Request body is required.");
             }
 
             var programName = request.Name?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(programName))
             {
-                throw new BadRequestException("Program name is required.", new Dictionary<string, string[]>
-                {
-                    ["name"] = new[] { "Program name is required." }
-                });
+                return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_ERROR, "Program name is required.");
             }
 
             if (programName.Length > 200)
             {
-                throw new BadRequestException("Program name cannot exceed 200 characters.", new Dictionary<string, string[]>
-                {
-                    ["name"] = new[] { "Program name cannot exceed 200 characters." }
-                });
+                return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_ERROR, "Program name cannot exceed 200 characters.");
             }
 
             if (request.Courses is null || request.Courses.Count == 0)
             {
-                throw new BadRequestException("At least one course is required.", new Dictionary<string, string[]>
-                {
-                    ["courses"] = new[] { "A program must include at least one course." }
-                });
+                return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_ERROR, "At least one course is required.");
             }
 
             var seenCourseNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -68,47 +58,31 @@ namespace backend.Services
 
                 if (string.IsNullOrWhiteSpace(courseName))
                 {
-                    throw new BadRequestException($"Course #{i + 1} name is required.", new Dictionary<string, string[]>
-                    {
-                        [$"courses[{i}].name"] = new[] { "Course name is required." }
-                    });
+                    return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_ERROR, $"Course #{i + 1} name is required.");
                 }
 
                 if (courseName.Length > 200)
                 {
-                    throw new BadRequestException($"Course #{i + 1} name cannot exceed 200 characters.", new Dictionary<string, string[]>
-                    {
-                        [$"courses[{i}].name"] = new[] { "Course name cannot exceed 200 characters." }
-                    });
+                    return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_ERROR, $"Course #{i + 1} name cannot exceed 200 characters.");
                 }
 
                 if (!seenCourseNames.Add(courseName))
                 {
-                    throw new BadRequestException($"Duplicate course name '{courseName}' in the same program.", new Dictionary<string, string[]>
-                    {
-                        [$"courses[{i}].name"] = new[] { $"Duplicate course name '{courseName}'." }
-                    });
+                    return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_ERROR, $"Duplicate course name '{courseName}' in the same program.");
                 }
 
                 if (!item!.Fee.HasValue || item.Fee.Value < 0)
                 {
-                    throw new BadRequestException($"Course '{courseName}' must have a non-negative integer fee.", new Dictionary<string, string[]>
-                    {
-                        [$"courses[{i}].fee"] = new[] { "Fee must be a non-negative integer (BDT)." }
-                    });
+                    return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_ERROR, $"Course '{courseName}' must have a non-negative integer fee.");
                 }
 
                 normalizedCourses.Add((courseName, item.Fee.Value));
             }
 
-            var programExists = await _db.Programs
-                .AnyAsync(p => p.Name.ToLower() == programName.ToLower(), cancellationToken);
-            if (programExists)
+            if (await _programRepository.ExistsByNameAsync(programName, cancellationToken))
             {
-                throw new ConflictException($"A program with name '{programName}' already exists.");
+                return ServiceReturn<ProgramDto>.Fail(CoreConstant.RESPONSE_CONFLICT, $"A program with name '{programName}' already exists.");
             }
-
-            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
             var now = DateTime.UtcNow;
             var program = new Models.Entities.Program
@@ -124,63 +98,51 @@ namespace backend.Services
                 }).ToList()
             };
 
-            _db.Programs.Add(program);
-            await _db.SaveChangesAsync(cancellationToken);
-
-            await transaction.CommitAsync(cancellationToken);
-
+            await _programRepository.CreateWithCoursesAsync(program, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.ProgramsAll, cancellationToken);
 
-            return MapProgramToDto(program);
+            return ServiceReturn<ProgramDto>.Ok(
+                MapProgramToDto(program),
+                "Successfully created program!",
+                CoreConstant.RESPONSE_CREATED);
         }
 
-        public async Task<IReadOnlyList<ProgramDto>> GetAllProgramsAsync(CancellationToken cancellationToken = default)
+        public async Task<ServiceReturn<List<ProgramDto>>> GetAllProgramsAsync(CancellationToken cancellationToken = default)
         {
             var cached = await _cache.GetAsync<List<ProgramDto>>(CacheKeys.ProgramsAll, cancellationToken);
             if (cached is not null)
             {
-                return cached;
+                return ServiceReturn<List<ProgramDto>>.Ok(cached, "Successfully found programs!");
             }
 
-            var programs = await _db.Programs
-                .AsNoTracking()
-                .Include(p => p.Courses)
-                .OrderBy(p => p.Id)
-                .ToListAsync(cancellationToken);
-
+            var programs = await _programRepository.GetAllWithCoursesAsync(cancellationToken);
             var result = programs.Select(MapProgramToDto).ToList();
 
             await _cache.SetAsync(CacheKeys.ProgramsAll, result, CacheTtl, cancellationToken);
 
-            return result;
+            return ServiceReturn<List<ProgramDto>>.Ok(result, "Successfully found programs!");
         }
 
-        public async Task<CourseDto> UpdateCourseFeeAsync(long courseId, UpdateCourseFeeRequest request, CancellationToken cancellationToken = default)
+        public async Task<ServiceReturn<CourseDto>> UpdateCourseFeeAsync(long courseId, UpdateCourseFeeRequest request, CancellationToken cancellationToken = default)
         {
             if (request is null || !request.Fee.HasValue || request.Fee.Value < 0)
             {
-                throw new BadRequestException("Course fee must be a non-negative integer.", new Dictionary<string, string[]>
-                {
-                    ["fee"] = new[] { "Fee must be a non-negative integer (BDT)." }
-                });
+                return ServiceReturn<CourseDto>.Fail(CoreConstant.RESPONSE_ERROR, "Course fee must be a non-negative integer.");
             }
 
-            var course = await _db.Courses
-                .FirstOrDefaultAsync(c => c.Id == courseId, cancellationToken);
-
+            var course = await _programRepository.GetCourseByIdAsync(courseId, cancellationToken);
             if (course is null)
             {
-                throw new NotFoundException($"Course with ID {courseId} was not found.");
+                return ServiceReturn<CourseDto>.Fail(CoreConstant.RESPONSE_NOT_FOUND, $"Course with ID {courseId} was not found.");
             }
 
             course.Fee = request.Fee.Value;
             course.UpdatedAt = DateTime.UtcNow;
 
-            await _db.SaveChangesAsync(cancellationToken);
-
+            await _programRepository.UpdateCourseAsync(course, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.ProgramsAll, cancellationToken);
 
-            return MapCourseToDto(course);
+            return ServiceReturn<CourseDto>.Ok(MapCourseToDto(course), "Successfully updated course fee!");
         }
 
         private static ProgramDto MapProgramToDto(Models.Entities.Program program) => new()

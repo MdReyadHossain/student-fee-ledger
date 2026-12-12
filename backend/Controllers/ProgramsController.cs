@@ -1,16 +1,17 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using backend.Helpers.Constants;
+using backend.Helpers.Utils;
 using backend.Interfaces.Service;
 using backend.Models.DTOs;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
 {
     [ApiController]
     [Route("programs")]
-    public class ProgramsController : ControllerBase
+    public class ProgramsController : Controller
     {
         private readonly IProgramService _programService;
 
@@ -20,21 +21,39 @@ namespace backend.Controllers
         }
 
         [HttpPost]
-        [ProducesResponseType(typeof(ProgramDto), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<ActionResult<ProgramDto>> CreateProgram([FromBody] CreateProgramRequest request, CancellationToken cancellationToken)
+        public async Task<IActionResult> CreateProgram([FromBody] CreateProgramRequest request, CancellationToken cancellationToken)
         {
-            var program = await _programService.CreateProgramAsync(request, cancellationToken);
-            return Created($"/programs/{program.Id}", program);
+            try
+            {
+                var programService = await _programService.CreateProgramAsync(request, cancellationToken);
+                if (programService.Success)
+                {
+                    return StatusCode(programService.StatusCode, ApiResponse<ProgramDto>.SuccessResponse(programService.StatusCode, programService.Message, programService.Data));
+                }
+                return StatusCode(programService.StatusCode, ApiResponse<ProgramDto>.FailureResponse(programService.StatusCode, programService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<ProgramDto>.FailureResponse());
+            }
         }
 
         [HttpGet]
-        [ProducesResponseType(typeof(IReadOnlyList<ProgramDto>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<IReadOnlyList<ProgramDto>>> GetAllPrograms(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAllPrograms(CancellationToken cancellationToken)
         {
-            var programs = await _programService.GetAllProgramsAsync(cancellationToken);
-            return Ok(programs);
+            try
+            {
+                var programService = await _programService.GetAllProgramsAsync(cancellationToken);
+                if (programService.Success)
+                {
+                    return StatusCode(programService.StatusCode, ApiResponse<List<ProgramDto>>.SuccessResponse(programService.StatusCode, programService.Message, programService.Data));
+                }
+                return StatusCode(programService.StatusCode, ApiResponse<List<ProgramDto>>.FailureResponse(programService.StatusCode, programService.Message));
+            }
+            catch
+            {
+                return StatusCode(CoreConstant.RESPONSE_INTERNAL_ERROR, ApiResponse<List<ProgramDto>>.FailureResponse());
+            }
         }
     }
 }

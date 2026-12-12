@@ -1,8 +1,8 @@
 using backend.Helpers.Constants;
-using backend.Helpers.Exceptions;
 using backend.Models;
 using backend.Models.DTOs;
 using backend.Models.Entities;
+using backend.Repositories;
 using backend.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -25,7 +25,7 @@ public class ProgramServiceTests
     {
         await using var db = CreateInMemoryDb(nameof(CreateProgramAsync_CreatesProgramAndCoursesAndInvalidatesCache));
         var cache = new InMemoryCacheService();
-        var service = new ProgramService(db, cache);
+        var service = new ProgramService(new ProgramRepository(db), cache);
 
         var created = await service.CreateProgramAsync(new CreateProgramRequest
         {
@@ -37,10 +37,12 @@ public class ProgramServiceTests
             }
         });
 
-        Assert.Equal("Web Development - Spring 2027", created.Name);
-        Assert.Equal(2, created.Courses.Count);
-        Assert.Equal(5000, created.Courses[0].Fee);
-        Assert.Equal(12000, created.Courses[1].Fee);
+        Assert.True(created.Success);
+        Assert.Equal(201, created.StatusCode);
+        Assert.Equal("Web Development - Spring 2027", created.Data.Name);
+        Assert.Equal(2, created.Data.Courses.Count);
+        Assert.Equal(5000, created.Data.Courses[0].Fee);
+        Assert.Equal(12000, created.Data.Courses[1].Fee);
         Assert.Contains(CacheKeys.ProgramsAll, cache.RemovedKeys);
     }
 
@@ -48,42 +50,45 @@ public class ProgramServiceTests
     public async Task CreateProgramAsync_RejectsEmptyCoursesDuplicateCourseNamesAndNegativeFees()
     {
         await using var db = CreateInMemoryDb(nameof(CreateProgramAsync_RejectsEmptyCoursesDuplicateCourseNamesAndNegativeFees));
-        var service = new ProgramService(db, new InMemoryCacheService());
+        var service = new ProgramService(new ProgramRepository(db), new InMemoryCacheService());
 
-        await Assert.ThrowsAsync<BadRequestException>(() =>
-            service.CreateProgramAsync(new CreateProgramRequest
-            {
-                Name = "Empty Program",
-                Courses = new List<CreateCourseItemRequest>()
-            }));
+        var empty = await service.CreateProgramAsync(new CreateProgramRequest
+        {
+            Name = "Empty Program",
+            Courses = new List<CreateCourseItemRequest>()
+        });
+        Assert.False(empty.Success);
+        Assert.Equal(400, empty.StatusCode);
 
-        await Assert.ThrowsAsync<BadRequestException>(() =>
-            service.CreateProgramAsync(new CreateProgramRequest
+        var dupCourse = await service.CreateProgramAsync(new CreateProgramRequest
+        {
+            Name = "Dup Course Program",
+            Courses = new List<CreateCourseItemRequest>
             {
-                Name = "Dup Course Program",
-                Courses = new List<CreateCourseItemRequest>
-                {
-                    new() { Name = "C#", Fee = 5000 },
-                    new() { Name = "c#", Fee = 6000 }
-                }
-            }));
+                new() { Name = "C#", Fee = 5000 },
+                new() { Name = "c#", Fee = 6000 }
+            }
+        });
+        Assert.False(dupCourse.Success);
+        Assert.Equal(400, dupCourse.StatusCode);
 
-        await Assert.ThrowsAsync<BadRequestException>(() =>
-            service.CreateProgramAsync(new CreateProgramRequest
+        var negativeFee = await service.CreateProgramAsync(new CreateProgramRequest
+        {
+            Name = "Negative Fee Program",
+            Courses = new List<CreateCourseItemRequest>
             {
-                Name = "Negative Fee Program",
-                Courses = new List<CreateCourseItemRequest>
-                {
-                    new() { Name = "C#", Fee = -100 }
-                }
-            }));
+                new() { Name = "C#", Fee = -100 }
+            }
+        });
+        Assert.False(negativeFee.Success);
+        Assert.Equal(400, negativeFee.StatusCode);
     }
 
     [Fact]
-    public async Task CreateProgramAsync_ThrowsConflictOnDuplicateProgramName()
+    public async Task CreateProgramAsync_Returns409OnDuplicateProgramName()
     {
-        await using var db = CreateInMemoryDb(nameof(CreateProgramAsync_ThrowsConflictOnDuplicateProgramName));
-        var service = new ProgramService(db, new InMemoryCacheService());
+        await using var db = CreateInMemoryDb(nameof(CreateProgramAsync_Returns409OnDuplicateProgramName));
+        var service = new ProgramService(new ProgramRepository(db), new InMemoryCacheService());
 
         await service.CreateProgramAsync(new CreateProgramRequest
         {
@@ -91,12 +96,13 @@ public class ProgramServiceTests
             Courses = new List<CreateCourseItemRequest> { new() { Name = "Python", Fee = 8000 } }
         });
 
-        await Assert.ThrowsAsync<ConflictException>(() =>
-            service.CreateProgramAsync(new CreateProgramRequest
-            {
-                Name = "data science",
-                Courses = new List<CreateCourseItemRequest> { new() { Name = "ML", Fee = 10000 } }
-            }));
+        var dup = await service.CreateProgramAsync(new CreateProgramRequest
+        {
+            Name = "data science",
+            Courses = new List<CreateCourseItemRequest> { new() { Name = "ML", Fee = 10000 } }
+        });
+        Assert.False(dup.Success);
+        Assert.Equal(409, dup.StatusCode);
     }
 
     [Fact]
@@ -104,7 +110,7 @@ public class ProgramServiceTests
     {
         await using var db = CreateInMemoryDb(nameof(GetAllProgramsAsync_UsesReadThroughRedisCache));
         var cache = new InMemoryCacheService();
-        var service = new ProgramService(db, cache);
+        var service = new ProgramService(new ProgramRepository(db), cache);
 
         await service.CreateProgramAsync(new CreateProgramRequest
         {
@@ -113,14 +119,16 @@ public class ProgramServiceTests
         });
 
         var firstFetch = await service.GetAllProgramsAsync();
-        Assert.Single(firstFetch);
+        Assert.True(firstFetch.Success);
+        Assert.Single(firstFetch.Data);
         Assert.Equal(1, cache.SetCount);
 
         db.Programs.Add(new backend.Models.Entities.Program { Name = "Uncached Program" });
         await db.SaveChangesAsync();
 
         var secondFetch = await service.GetAllProgramsAsync();
-        Assert.Single(secondFetch);
+        Assert.True(secondFetch.Success);
+        Assert.Single(secondFetch.Data);
         Assert.Equal(1, cache.SetCount);
     }
 
@@ -129,7 +137,7 @@ public class ProgramServiceTests
     {
         await using var db = CreateInMemoryDb(nameof(UpdateCourseFeeAsync_UpdatesCourseFeeWithoutModifyingStudentCourseSnapshots));
         var cache = new InMemoryCacheService();
-        var service = new ProgramService(db, cache);
+        var service = new ProgramService(new ProgramRepository(db), cache);
 
         var program = await service.CreateProgramAsync(new CreateProgramRequest
         {
@@ -137,7 +145,7 @@ public class ProgramServiceTests
             Courses = new List<CreateCourseItemRequest> { new() { Name = "DotNet", Fee = 10000 } }
         });
 
-        var courseId = program.Courses[0].Id;
+        var courseId = program.Data.Courses[0].Id;
 
         var branch = new Branch { Code = "001", Name = "Dhaka" };
         db.Branches.Add(branch);
@@ -148,7 +156,7 @@ public class ProgramServiceTests
             Name = "Test Student",
             Mobile = "01700000000",
             EnrolledBranchId = branch.Id,
-            ProgramId = program.Id,
+            ProgramId = program.Data.Id,
             DiscountPercent = 0,
             TotalFee = 10000,
             TotalDiscount = 0,
@@ -170,7 +178,9 @@ public class ProgramServiceTests
 
         var updated = await service.UpdateCourseFeeAsync(courseId, new UpdateCourseFeeRequest { Fee = 15000 });
 
-        Assert.Equal(15000, updated.Fee);
+        Assert.True(updated.Success);
+        Assert.Equal(200, updated.StatusCode);
+        Assert.Equal(15000, updated.Data.Fee);
         Assert.Equal(2, cache.RemovedKeys.Count(k => k == CacheKeys.ProgramsAll));
 
         var snapshot = await db.StudentCourses.SingleAsync(sc => sc.CourseId == courseId);
@@ -179,18 +189,21 @@ public class ProgramServiceTests
     }
 
     [Fact]
-    public async Task UpdateCourseFeeAsync_ThrowsNotFoundOrBadRequest()
+    public async Task UpdateCourseFeeAsync_Returns404Or400()
     {
-        await using var db = CreateInMemoryDb(nameof(UpdateCourseFeeAsync_ThrowsNotFoundOrBadRequest));
-        var service = new ProgramService(db, new InMemoryCacheService());
+        await using var db = CreateInMemoryDb(nameof(UpdateCourseFeeAsync_Returns404Or400));
+        var service = new ProgramService(new ProgramRepository(db), new InMemoryCacheService());
 
-        await Assert.ThrowsAsync<NotFoundException>(() =>
-            service.UpdateCourseFeeAsync(999, new UpdateCourseFeeRequest { Fee = 5000 }));
+        var notFound = await service.UpdateCourseFeeAsync(999, new UpdateCourseFeeRequest { Fee = 5000 });
+        Assert.False(notFound.Success);
+        Assert.Equal(404, notFound.StatusCode);
 
-        await Assert.ThrowsAsync<BadRequestException>(() =>
-            service.UpdateCourseFeeAsync(1, new UpdateCourseFeeRequest { Fee = -1 }));
+        var negative = await service.UpdateCourseFeeAsync(1, new UpdateCourseFeeRequest { Fee = -1 });
+        Assert.False(negative.Success);
+        Assert.Equal(400, negative.StatusCode);
 
-        await Assert.ThrowsAsync<BadRequestException>(() =>
-            service.UpdateCourseFeeAsync(1, new UpdateCourseFeeRequest { Fee = null }));
+        var missing = await service.UpdateCourseFeeAsync(1, new UpdateCourseFeeRequest { Fee = null });
+        Assert.False(missing.Success);
+        Assert.Equal(400, missing.StatusCode);
     }
 }

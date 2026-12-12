@@ -7,8 +7,8 @@ namespace backend.Interfaces.Service
 {
     public interface IStudentService
     {
-        Task<StudentDetailDto> EnrollStudentAsync(EnrollStudentRequest request, CancellationToken cancellationToken = default);
-        Task<WithPagination<StudentSummaryDto>> GetAllStudentsAsync(int page = 1, int perPage = 10, string? searchKey = null, CancellationToken cancellationToken = default);
-        Task<StudentDetailDto> GetStudentByIdAsync(long studentId, CancellationToken cancellationToken = default);
+        Task<ServiceReturn<StudentDetailDto>> EnrollStudentAsync(EnrollStudentRequest request, CancellationToken cancellationToken = default);
+        Task<ServiceReturn<WithPagination<StudentSummaryDto>>> GetAllStudentsAsync(int page = 1, int perPage = 10, string? searchKey = null, CancellationToken cancellationToken = default);
+        Task<ServiceReturn<StudentDetailDto>> GetStudentByIdAsync(long studentId, CancellationToken cancellationToken = default);
     }
 }

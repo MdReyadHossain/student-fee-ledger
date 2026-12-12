@@ -1,17 +1,14 @@
 using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using backend.Helpers.Constants;
 using backend.Helpers.Exceptions;
 using backend.Helpers.Utils;
+using backend.Interfaces.Repository;
 using backend.Interfaces.Service;
-using backend.Models;
 using backend.Models.DTOs;
 using backend.Models.Entities;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace backend.Services
 {
@@ -20,16 +17,21 @@ namespace backend.Services
         private const string PaymentOperation = "payment";
         private const string ReversalOperation = "reversal";
 
-        private readonly AppDbContext _db;
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+
+        private readonly IPaymentRepository _paymentRepository;
         private readonly IIdempotencyService _idempotency;
 
-        public PaymentService(AppDbContext db, IIdempotencyService idempotency)
+        public PaymentService(IPaymentRepository paymentRepository, IIdempotencyService idempotency)
         {
-            _db = db;
+            _paymentRepository = paymentRepository;
             _idempotency = idempotency;
         }
 
-        public async Task<IdempotentResult<StudentPaymentDto>> CollectPaymentAsync(
+        public async Task<ServiceReturn<StudentPaymentDto>> CollectPaymentAsync(
             long studentId,
             CollectPaymentRequest request,
             string? idempotencyKey,
@@ -37,31 +39,33 @@ namespace backend.Services
         {
             if (request is null)
             {
-                throw new BadRequestException("Request body is required.");
+                return ServiceReturn<StudentPaymentDto>.Fail(CoreConstant.RESPONSE_ERROR, "Request body is required.");
             }
 
-            var validationErrors = new Dictionary<string, string[]>();
             if (studentId <= 0)
             {
-                validationErrors["studentId"] = new[] { "Valid student ID is required." };
+                return ServiceReturn<StudentPaymentDto>.Fail(CoreConstant.RESPONSE_ERROR, "Valid student ID is required.");
             }
 
             if (request.BranchId <= 0)
             {
-                validationErrors["branchId"] = new[] { "Valid branch ID is required." };
+                return ServiceReturn<StudentPaymentDto>.Fail(CoreConstant.RESPONSE_ERROR, "Valid branch ID is required.");
             }
 
             if (request.Amount <= 0)
             {
-                validationErrors["amount"] = new[] { "Payment amount must be a positive integer (BDT)." };
+                return ServiceReturn<StudentPaymentDto>.Fail(CoreConstant.RESPONSE_ERROR, "Payment amount must be a positive integer (BDT).");
             }
 
-            if (validationErrors.Count > 0)
+            DateTime receivedAtUtc;
+            try
             {
-                throw new BadRequestException("Payment validation failed.", validationErrors);
+                receivedAtUtc = DhakaTimeHelper.NormalizeAndValidateReceivedAt(request.ReceivedAt);
             }
-
-            var receivedAtUtc = DhakaTimeHelper.NormalizeAndValidateReceivedAt(request.ReceivedAt);
+            catch (BadRequestException ex)
+            {
+                return ServiceReturn<StudentPaymentDto>.Fail(CoreConstant.RESPONSE_ERROR, ex.Message);
+            }
 
             var normalizedKey = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim();
             if (normalizedKey is not null)
@@ -71,55 +75,73 @@ namespace backend.Services
                 {
                     if (acquire.IsInProgress)
                     {
-                        throw new ConflictException("A payment request with this Idempotency-Key is currently in progress.");
+                        return ServiceReturn<StudentPaymentDto>.Fail(
+                            CoreConstant.RESPONSE_CONFLICT,
+                            "A payment request with this Idempotency-Key is currently in progress.");
                     }
 
-                    return new IdempotentResult<StudentPaymentDto>(
-                        acquire.CachedStatusCode ?? 201,
-                        default,
-                        acquire.CachedBodyJson);
+                    var cachedDto = acquire.CachedBodyJson is not null
+                        ? JsonSerializer.Deserialize<StudentPaymentDto>(acquire.CachedBodyJson, JsonOptions)
+                        : null;
+
+                    return ServiceReturn<StudentPaymentDto>.Ok(
+                        cachedDto!,
+                        "Successfully retrieved cached payment!",
+                        acquire.CachedStatusCode ?? CoreConstant.RESPONSE_CREATED);
                 }
             }
 
             try
             {
-                await using var tx = await BeginReadCommittedTransactionAsync(cancellationToken);
+                await using var tx = await _paymentRepository.BeginReadCommittedTransactionAsync(cancellationToken);
 
-                var student = await LockStudentRowAsync(studentId, cancellationToken);
+                var student = await _paymentRepository.LockStudentRowAsync(studentId, cancellationToken);
                 if (student is null)
                 {
-                    throw new NotFoundException($"Student with ID {studentId} was not found.");
+                    await _idempotency.ReleaseAsync(PaymentOperation, normalizedKey ?? string.Empty, cancellationToken);
+                    return ServiceReturn<StudentPaymentDto>.Fail(
+                        CoreConstant.RESPONSE_NOT_FOUND,
+                        $"Student with ID {studentId} was not found.");
                 }
 
-                var totalPaid = await _db.Payments
-                    .Where(p => p.StudentId == studentId && p.Reversal == null)
-                    .SumAsync(p => (int?)p.Amount, cancellationToken) ?? 0;
-
+                var totalPaid = await _paymentRepository.GetNonReversedTotalPaidAsync(studentId, cancellationToken);
                 var due = student.TotalPayable - totalPaid;
+
                 if (request.Amount > due)
                 {
-                    throw new UnprocessableEntityException(
+                    if (normalizedKey is not null)
+                    {
+                        await _idempotency.ReleaseAsync(PaymentOperation, normalizedKey, cancellationToken);
+                    }
+                    return ServiceReturn<StudentPaymentDto>.Fail(
+                        CoreConstant.RESPONSE_UNPROCESSABLE,
                         $"Payment exceeds remaining due (Current Due: {due} BDT).");
                 }
 
                 // Deterministic lock ordering: Students locked first, then BranchReceiptCounters
-                var counter = await LockBranchCounterRowAsync(request.BranchId, cancellationToken);
-                if (counter is null)
-                {
-                    throw new NotFoundException($"Branch with ID {request.BranchId} was not found.");
-                }
+                var counter = await _paymentRepository.LockBranchCounterRowAsync(request.BranchId, cancellationToken);
+                var branch = await _paymentRepository.GetBranchByIdAsync(request.BranchId, cancellationToken);
 
-                var branch = await _db.Branches
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(b => b.Id == request.BranchId, cancellationToken);
-                if (branch is null)
+                if (counter is null || branch is null)
                 {
-                    throw new NotFoundException($"Branch with ID {request.BranchId} was not found.");
+                    if (normalizedKey is not null)
+                    {
+                        await _idempotency.ReleaseAsync(PaymentOperation, normalizedKey, cancellationToken);
+                    }
+                    return ServiceReturn<StudentPaymentDto>.Fail(
+                        CoreConstant.RESPONSE_NOT_FOUND,
+                        $"Branch with ID {request.BranchId} was not found.");
                 }
 
                 if (counter.LastSequence >= 9999999)
                 {
-                    throw new UnprocessableEntityException("Receipt sequence limit reached for this branch.");
+                    if (normalizedKey is not null)
+                    {
+                        await _idempotency.ReleaseAsync(PaymentOperation, normalizedKey, cancellationToken);
+                    }
+                    return ServiceReturn<StudentPaymentDto>.Fail(
+                        CoreConstant.RESPONSE_UNPROCESSABLE,
+                        "Receipt sequence limit reached for this branch.");
                 }
 
                 counter.LastSequence += 1;
@@ -134,8 +156,8 @@ namespace backend.Services
                     ReceivedAt = receivedAtUtc
                 };
 
-                _db.Payments.Add(payment);
-                await _db.SaveChangesAsync(cancellationToken);
+                await _paymentRepository.AddPaymentAsync(payment, cancellationToken);
+                await _paymentRepository.SaveChangesAsync(cancellationToken);
 
                 await tx.CommitAsync(cancellationToken);
 
@@ -155,10 +177,13 @@ namespace backend.Services
 
                 if (normalizedKey is not null)
                 {
-                    await _idempotency.CompleteAsync(PaymentOperation, normalizedKey, 201, dto, cancellationToken);
+                    await _idempotency.CompleteAsync(PaymentOperation, normalizedKey, CoreConstant.RESPONSE_CREATED, dto, cancellationToken);
                 }
 
-                return new IdempotentResult<StudentPaymentDto>(201, dto);
+                return ServiceReturn<StudentPaymentDto>.Ok(
+                    dto,
+                    "Successfully collected payment!",
+                    CoreConstant.RESPONSE_CREATED);
             }
             catch
             {
@@ -166,12 +191,11 @@ namespace backend.Services
                 {
                     await _idempotency.ReleaseAsync(PaymentOperation, normalizedKey, cancellationToken);
                 }
-
                 throw;
             }
         }
 
-        public async Task<IdempotentResult<PaymentReversalDto>> ReversePaymentAsync(
+        public async Task<ServiceReturn<PaymentReversalDto>> ReversePaymentAsync(
             long paymentId,
             ReversePaymentRequest request,
             string? idempotencyKey,
@@ -179,24 +203,18 @@ namespace backend.Services
         {
             if (request is null)
             {
-                throw new BadRequestException("Request body is required.");
+                return ServiceReturn<PaymentReversalDto>.Fail(CoreConstant.RESPONSE_ERROR, "Request body is required.");
+            }
+
+            if (paymentId <= 0)
+            {
+                return ServiceReturn<PaymentReversalDto>.Fail(CoreConstant.RESPONSE_ERROR, "Valid payment ID is required.");
             }
 
             var reason = request.Reason?.Trim() ?? string.Empty;
-            if (paymentId <= 0)
-            {
-                throw new BadRequestException("Valid payment ID is required.", new Dictionary<string, string[]>
-                {
-                    ["paymentId"] = new[] { "Valid payment ID is required." }
-                });
-            }
-
             if (string.IsNullOrWhiteSpace(reason))
             {
-                throw new BadRequestException("Reversal reason is required.", new Dictionary<string, string[]>
-                {
-                    ["reason"] = new[] { "Reversal reason cannot be empty." }
-                });
+                return ServiceReturn<PaymentReversalDto>.Fail(CoreConstant.RESPONSE_ERROR, "Reversal reason cannot be empty.");
             }
 
             var normalizedKey = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim();
@@ -207,42 +225,60 @@ namespace backend.Services
                 {
                     if (acquire.IsInProgress)
                     {
-                        throw new ConflictException("A reversal request with this Idempotency-Key is currently in progress.");
+                        return ServiceReturn<PaymentReversalDto>.Fail(
+                            CoreConstant.RESPONSE_CONFLICT,
+                            "A reversal request with this Idempotency-Key is currently in progress.");
                     }
 
-                    return new IdempotentResult<PaymentReversalDto>(
-                        acquire.CachedStatusCode ?? 201,
-                        default,
-                        acquire.CachedBodyJson);
+                    var cachedDto = acquire.CachedBodyJson is not null
+                        ? JsonSerializer.Deserialize<PaymentReversalDto>(acquire.CachedBodyJson, JsonOptions)
+                        : null;
+
+                    return ServiceReturn<PaymentReversalDto>.Ok(
+                        cachedDto!,
+                        "Successfully retrieved cached reversal!",
+                        acquire.CachedStatusCode ?? CoreConstant.RESPONSE_CREATED);
                 }
             }
 
             try
             {
-                var paymentInfo = await _db.Payments
-                    .AsNoTracking()
-                    .Include(p => p.Branch)
-                    .FirstOrDefaultAsync(p => p.Id == paymentId, cancellationToken);
-
+                var paymentInfo = await _paymentRepository.GetPaymentWithBranchAsync(paymentId, cancellationToken);
                 if (paymentInfo is null)
                 {
-                    throw new NotFoundException($"Payment with ID {paymentId} was not found.");
+                    if (normalizedKey is not null)
+                    {
+                        await _idempotency.ReleaseAsync(ReversalOperation, normalizedKey, cancellationToken);
+                    }
+                    return ServiceReturn<PaymentReversalDto>.Fail(
+                        CoreConstant.RESPONSE_NOT_FOUND,
+                        $"Payment with ID {paymentId} was not found.");
                 }
 
-                await using var tx = await BeginReadCommittedTransactionAsync(cancellationToken);
+                await using var tx = await _paymentRepository.BeginReadCommittedTransactionAsync(cancellationToken);
 
                 // Lock student row first to serialize concurrent payments & reversals for the same student
-                var student = await LockStudentRowAsync(paymentInfo.StudentId, cancellationToken);
+                var student = await _paymentRepository.LockStudentRowAsync(paymentInfo.StudentId, cancellationToken);
                 if (student is null)
                 {
-                    throw new NotFoundException($"Student with ID {paymentInfo.StudentId} was not found.");
+                    if (normalizedKey is not null)
+                    {
+                        await _idempotency.ReleaseAsync(ReversalOperation, normalizedKey, cancellationToken);
+                    }
+                    return ServiceReturn<PaymentReversalDto>.Fail(
+                        CoreConstant.RESPONSE_NOT_FOUND,
+                        $"Student with ID {paymentInfo.StudentId} was not found.");
                 }
 
-                var alreadyReversed = await _db.PaymentReversals
-                    .AnyAsync(pr => pr.PaymentId == paymentId, cancellationToken);
-                if (alreadyReversed)
+                if (await _paymentRepository.IsPaymentReversedAsync(paymentId, cancellationToken))
                 {
-                    throw new ConflictException($"Payment {paymentId} has already been reversed.");
+                    if (normalizedKey is not null)
+                    {
+                        await _idempotency.ReleaseAsync(ReversalOperation, normalizedKey, cancellationToken);
+                    }
+                    return ServiceReturn<PaymentReversalDto>.Fail(
+                        CoreConstant.RESPONSE_CONFLICT,
+                        $"Payment {paymentId} has already been reversed.");
                 }
 
                 var reversal = new PaymentReversal
@@ -253,8 +289,8 @@ namespace backend.Services
                     ReversedAt = DateTime.UtcNow
                 };
 
-                _db.PaymentReversals.Add(reversal);
-                await _db.SaveChangesAsync(cancellationToken);
+                await _paymentRepository.AddReversalAsync(reversal, cancellationToken);
+                await _paymentRepository.SaveChangesAsync(cancellationToken);
 
                 await tx.CommitAsync(cancellationToken);
 
@@ -273,10 +309,13 @@ namespace backend.Services
 
                 if (normalizedKey is not null)
                 {
-                    await _idempotency.CompleteAsync(ReversalOperation, normalizedKey, 201, dto, cancellationToken);
+                    await _idempotency.CompleteAsync(ReversalOperation, normalizedKey, CoreConstant.RESPONSE_CREATED, dto, cancellationToken);
                 }
 
-                return new IdempotentResult<PaymentReversalDto>(201, dto);
+                return ServiceReturn<PaymentReversalDto>.Ok(
+                    dto,
+                    "Successfully reversed payment!",
+                    CoreConstant.RESPONSE_CREATED);
             }
             catch
             {
@@ -284,43 +323,8 @@ namespace backend.Services
                 {
                     await _idempotency.ReleaseAsync(ReversalOperation, normalizedKey, cancellationToken);
                 }
-
                 throw;
             }
-        }
-
-        private Task<IDbContextTransaction> BeginReadCommittedTransactionAsync(CancellationToken cancellationToken)
-        {
-            if (_db.Database.IsRelational())
-            {
-                return _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
-            }
-
-            return _db.Database.BeginTransactionAsync(cancellationToken);
-        }
-
-        private Task<Student?> LockStudentRowAsync(long studentId, CancellationToken cancellationToken)
-        {
-            if (_db.Database.IsRelational())
-            {
-                return _db.Students
-                    .FromSqlInterpolated($"SELECT * FROM \"Students\" WHERE \"Id\" = {studentId} FOR UPDATE")
-                    .FirstOrDefaultAsync(cancellationToken);
-            }
-
-            return _db.Students.FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
-        }
-
-        private Task<BranchReceiptCounter?> LockBranchCounterRowAsync(long branchId, CancellationToken cancellationToken)
-        {
-            if (_db.Database.IsRelational())
-            {
-                return _db.BranchReceiptCounters
-                    .FromSqlInterpolated($"SELECT * FROM \"BranchReceiptCounters\" WHERE \"BranchId\" = {branchId} FOR UPDATE")
-                    .FirstOrDefaultAsync(cancellationToken);
-            }
-
-            return _db.BranchReceiptCounters.FirstOrDefaultAsync(c => c.BranchId == branchId, cancellationToken);
         }
     }
 }

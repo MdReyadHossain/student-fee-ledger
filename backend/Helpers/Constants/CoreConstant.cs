@@ -35,6 +35,8 @@ namespace backend.Helpers.Constants
         public const int RESPONSE_FORBIDDEN = 403;
         public const int RESPONSE_UNAUTHORIZE = 401;
         public const int RESPONSE_NOT_FOUND = 404;
+        public const int RESPONSE_CONFLICT = 409;
+        public const int RESPONSE_UNPROCESSABLE = 422;
         public const int RESPONSE_INTERNAL_ERROR = 500;
     }
 }

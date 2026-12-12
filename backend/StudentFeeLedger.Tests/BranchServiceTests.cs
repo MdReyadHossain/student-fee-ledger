@@ -1,7 +1,7 @@
 using backend.Helpers.Constants;
-using backend.Helpers.Exceptions;
 using backend.Models;
 using backend.Models.DTOs;
+using backend.Repositories;
 using backend.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -24,13 +24,17 @@ public class BranchServiceTests
     {
         await using var db = CreateInMemoryDb(nameof(CreateBranchAsync_AutoAssigns3DigitCodeInitializesCounterAndInvalidatesCache));
         var cache = new InMemoryCacheService();
-        var service = new BranchService(db, cache);
+        var service = new BranchService(new BranchRepository(db), cache);
 
         var first = await service.CreateBranchAsync(new CreateBranchRequest { Name = "Dhaka Main" });
         var second = await service.CreateBranchAsync(new CreateBranchRequest { Name = "Chattogram" });
 
-        Assert.Equal("001", first.Code);
-        Assert.Equal("002", second.Code);
+        Assert.True(first.Success);
+        Assert.Equal(201, first.StatusCode);
+        Assert.Equal("001", first.Data.Code);
+
+        Assert.True(second.Success);
+        Assert.Equal("002", second.Data.Code);
 
         var counters = await db.BranchReceiptCounters.ToListAsync();
         Assert.Equal(2, counters.Count);
@@ -43,63 +47,68 @@ public class BranchServiceTests
     public async Task CreateBranchAsync_UsesExplicitValid3DigitCode()
     {
         await using var db = CreateInMemoryDb(nameof(CreateBranchAsync_UsesExplicitValid3DigitCode));
-        var cache = new InMemoryCacheService();
-        var service = new BranchService(db, cache);
+        var service = new BranchService(new BranchRepository(db), new InMemoryCacheService());
 
         var branch = await service.CreateBranchAsync(new CreateBranchRequest { Name = "Sylhet", Code = "015" });
 
-        Assert.Equal("015", branch.Code);
-        Assert.Equal("Sylhet", branch.Name);
+        Assert.True(branch.Success);
+        Assert.Equal(201, branch.StatusCode);
+        Assert.Equal("015", branch.Data.Code);
+        Assert.Equal("Sylhet", branch.Data.Name);
     }
 
     [Theory]
     [InlineData("12")]
     [InlineData("1234")]
     [InlineData("abc")]
-    public async Task CreateBranchAsync_ThrowsBadRequestOnInvalidCodeFormat(string invalidCode)
+    public async Task CreateBranchAsync_Returns400OnInvalidCodeFormat(string invalidCode)
     {
-        await using var db = CreateInMemoryDb($"{nameof(CreateBranchAsync_ThrowsBadRequestOnInvalidCodeFormat)}_{invalidCode}");
-        var service = new BranchService(db, new InMemoryCacheService());
+        await using var db = CreateInMemoryDb($"{nameof(CreateBranchAsync_Returns400OnInvalidCodeFormat)}_{invalidCode}");
+        var service = new BranchService(new BranchRepository(db), new InMemoryCacheService());
 
-        await Assert.ThrowsAsync<BadRequestException>(() =>
-            service.CreateBranchAsync(new CreateBranchRequest { Name = "Test Branch", Code = invalidCode }));
+        var result = await service.CreateBranchAsync(new CreateBranchRequest { Name = "Test Branch", Code = invalidCode });
+
+        Assert.False(result.Success);
+        Assert.Equal(400, result.StatusCode);
     }
 
     [Fact]
-    public async Task CreateBranchAsync_ThrowsConflictOnDuplicateNameOrCode()
+    public async Task CreateBranchAsync_Returns409OnDuplicateNameOrCode()
     {
-        await using var db = CreateInMemoryDb(nameof(CreateBranchAsync_ThrowsConflictOnDuplicateNameOrCode));
-        var service = new BranchService(db, new InMemoryCacheService());
+        await using var db = CreateInMemoryDb(nameof(CreateBranchAsync_Returns409OnDuplicateNameOrCode));
+        var service = new BranchService(new BranchRepository(db), new InMemoryCacheService());
 
         await service.CreateBranchAsync(new CreateBranchRequest { Name = "Dhaka Main", Code = "001" });
 
-        await Assert.ThrowsAsync<ConflictException>(() =>
-            service.CreateBranchAsync(new CreateBranchRequest { Name = "dhaka main", Code = "002" }));
+        var dupName = await service.CreateBranchAsync(new CreateBranchRequest { Name = "dhaka main", Code = "002" });
+        Assert.False(dupName.Success);
+        Assert.Equal(409, dupName.StatusCode);
 
-        await Assert.ThrowsAsync<ConflictException>(() =>
-            service.CreateBranchAsync(new CreateBranchRequest { Name = "Mirpur", Code = "001" }));
+        var dupCode = await service.CreateBranchAsync(new CreateBranchRequest { Name = "Mirpur", Code = "001" });
+        Assert.False(dupCode.Success);
+        Assert.Equal(409, dupCode.StatusCode);
     }
 
     [Fact]
     public async Task GetAllBranchesAsync_UsesReadThroughRedisCache()
     {
-        var dbName = nameof(GetAllBranchesAsync_UsesReadThroughRedisCache);
-        await using var db = CreateInMemoryDb(dbName);
+        await using var db = CreateInMemoryDb(nameof(GetAllBranchesAsync_UsesReadThroughRedisCache));
         var cache = new InMemoryCacheService();
-        var service = new BranchService(db, cache);
+        var service = new BranchService(new BranchRepository(db), cache);
 
         await service.CreateBranchAsync(new CreateBranchRequest { Name = "Dhaka Main", Code = "001" });
 
         var firstFetch = await service.GetAllBranchesAsync();
-        Assert.Single(firstFetch);
+        Assert.True(firstFetch.Success);
+        Assert.Single(firstFetch.Data);
         Assert.Equal(1, cache.SetCount);
 
-        // Mutate DB directly without cache invalidation to verify second call reads from cache
         db.Branches.Add(new backend.Models.Entities.Branch { Code = "002", Name = "Uncached Branch" });
         await db.SaveChangesAsync();
 
         var secondFetch = await service.GetAllBranchesAsync();
-        Assert.Single(secondFetch);
+        Assert.True(secondFetch.Success);
+        Assert.Single(secondFetch.Data);
         Assert.Equal(2, cache.GetCount);
         Assert.Equal(1, cache.SetCount);
     }
